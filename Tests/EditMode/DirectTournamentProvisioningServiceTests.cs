@@ -1,0 +1,74 @@
+using System;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using IPLLegends.Application;
+using IPLLegends.Core;
+using IPLLegends.Persistence;
+using IPLLegends.Players;
+
+namespace IPLLegends.Tests
+{
+    public sealed class DirectTournamentProvisioningServiceTests
+    {
+        private string directory;
+        private CareerSaveService saves;
+
+        [SetUp]
+        public void SetUp()
+        {
+            directory = Path.Combine(Path.GetTempPath(), "IPL_DIRECT_TOURNAMENT_" + Guid.NewGuid().ToString("N"));
+            saves = new CareerSaveService(directory);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        }
+
+        [Test]
+        public void CreatesTenOfflineTeamsWithFifteenPlayersAndValidAutomaticXis()
+        {
+            var service = new DirectTournamentProvisioningService(saves);
+            var teams = service.CreateOrLoad("TEST-SEASON");
+
+            Assert.AreEqual(10, teams.Count);
+            Assert.AreEqual(10, teams.Select(t => t.franchise.franchiseId).Distinct().Count());
+            foreach (var team in teams)
+            {
+                Assert.AreEqual(GameMode.DirectTournament, team.gameMode);
+                Assert.AreEqual(15, team.squad.Count);
+                Assert.IsTrue(PlayingXISelectionPolicy.Validate(team, team.playingXI).IsValid);
+                Assert.AreEqual(11, team.playingXI.playerIds.Count);
+                Assert.IsTrue(team.squad.All(p => p.contract != null && p.contract.IsActive &&
+                    p.contract.franchiseId == team.franchise.franchiseId));
+            }
+        }
+
+        [Test]
+        public void RepeatingProvisioningReusesSavedTeamsWithoutDuplicates()
+        {
+            var service = new DirectTournamentProvisioningService(saves);
+            var first = service.CreateOrLoad("RETRY-SEASON");
+            var second = service.CreateOrLoad("RETRY-SEASON");
+
+            Assert.AreEqual(10, first.Count);
+            Assert.AreEqual(10, second.Count);
+            Assert.AreEqual(10, saves.ListCareers().Count(c =>
+                c.gameMode == GameMode.DirectTournament && c.seasonId == "DIRECT-RETRY-SEASON"));
+            CollectionAssert.AreEqual(
+                first.Select(c => c.careerId).OrderBy(x => x).ToArray(),
+                second.Select(c => c.careerId).OrderBy(x => x).ToArray());
+        }
+
+        [Test]
+        public void RejectsInvalidTeamCountAndBlankTournamentKey()
+        {
+            var service = new DirectTournamentProvisioningService(saves);
+            Assert.Throws<ArgumentException>(() => service.CreateOrLoad(" "));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.CreateOrLoad("BAD-COUNT", 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.CreateOrLoad("BAD-COUNT", 11));
+        }
+    }
+}
