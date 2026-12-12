@@ -330,11 +330,20 @@ namespace IPLLegends.Presentation
         {
             GUILayout.Label(FrontEndGameModePolicy.GetTitle(selectedGameMode), GUI.skin.box);
             GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
-            GUILayout.Label("Create a locally saved game", GUI.skin.box);
-            careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
-            shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
-            groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
-            if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
+            if (selectedGameMode == GameMode.DirectTournament)
+            {
+                GUILayout.Label("10 fictional offline teams • 15 players per team • automatic Playing XI", GUI.skin.box);
+                if (GUILayout.Button("CREATE DIRECT TOURNAMENT", GUILayout.Height(54)))
+                    CreateDirectTournament();
+            }
+            else
+            {
+                GUILayout.Label("Create a locally saved franchise", GUI.skin.box);
+                careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
+                shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
+                groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
+                if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
+            }
             GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box);
             if (careers.Count==0) GUILayout.Label("No saved careers yet.");
             foreach (var c in careers)
@@ -352,8 +361,34 @@ namespace IPLLegends.Presentation
             GUILayout.Label("YOUR FRANCHISE",GUI.skin.box); GUILayout.Label(b.franchiseName+" ("+b.shortName+")");
             GUILayout.Label("City: "+b.city+"   |   Home: "+b.homeGroundName);
             GUILayout.Label("Career: "+c.careerName);
-            RenderSquad(c);
-            RenderPlayingXI(c);
+            if (c.gameMode == GameMode.DirectTournament)
+            {
+                GUILayout.Label("DIRECT TOURNAMENT — AUTO-MANAGED SQUAD", GUI.skin.box);
+                GUILayout.Label("Players: " + (c.squad == null ? 0 : c.squad.Count) +
+                    "  •  Playing XI: " + (c.playingXI == null || c.playingXI.playerIds == null ? 0 : c.playingXI.playerIds.Count) + "/11");
+                GUILayout.Label("No registration or manual Playing XI setup is required.");
+                GUILayout.Label("SELECT YOUR TEAM", GUI.skin.box);
+                foreach (CareerSave team in careers)
+                {
+                    if (team == null || team.gameMode != GameMode.DirectTournament ||
+                        !string.Equals(team.seasonId, c.seasonId, StringComparison.Ordinal) ||
+                        team.franchise == null || team.franchise.branding == null) continue;
+                    bool isSelected = team.careerId == c.careerId;
+                    if (GUILayout.Button((isSelected ? "✓ " : "") + team.franchise.branding.franchiseName,
+                        GUILayout.Height(42)))
+                    {
+                        selectedCareerId = team.careerId;
+                        activeCareer = team;
+                        opponentCareerId = "";
+                        c = team;
+                    }
+                }
+            }
+            else
+            {
+                RenderSquad(c);
+                RenderPlayingXI(c);
+            }
             // The fixed bottom action bar owns the primary Continue button.
             if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
         }
@@ -625,6 +660,28 @@ namespace IPLLegends.Presentation
         }
         private void Format(int value) { if(GUILayout.Button((selectedOvers==value?"✓ ":"")+value+" OVERS",GUILayout.Height(46))) selectedOvers=value; }
         private static string Field(string label,string value) { GUILayout.Label(label); return GUILayout.TextField(value??"",GUILayout.Height(34)); }
+        private void CreateDirectTournament()
+        {
+            try
+            {
+                string tournamentKey = "SEASON-" + DateTime.UtcNow.ToString("yyyy");
+                var provisioning = new DirectTournamentProvisioningService(saves);
+                List<CareerSave> teams = provisioning.CreateOrLoad(tournamentKey);
+                if (teams == null || teams.Count < 2)
+                    throw new InvalidOperationException("The tournament needs at least two valid teams.");
+                selectedCareerId = teams[0].careerId;
+                selectedGameMode = GameMode.DirectTournament;
+                activeCareer = saves.LoadCareer(selectedCareerId);
+                opponentCareerId = "";
+                Refresh();
+                SceneNavigator.Load(Teams);
+            }
+            catch (Exception ex)
+            {
+                message = "Could not create Direct Tournament: " + ex.Message;
+            }
+        }
+
         private void CreateCareer()
         {
             try {
