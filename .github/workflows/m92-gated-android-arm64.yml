@@ -6,13 +6,15 @@ on:
     branches:
       - feature/m92-android-arm64-gated-build
       - feature/m133-tournament-prizes-trophy-cabinet
+      - feature/m134-game-mode-selection
 
 permissions:
   contents: read
   checks: write
 
 concurrency:
-  group: ipl-legends-m92-android-arm64-gated-build
+  # Keep independent branches from blocking one another behind a stalled build.
+  group: ipl-legends-m92-android-arm64-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

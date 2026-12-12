@@ -25,6 +25,24 @@ namespace IPLLegends.Presentation
         }
     }
 
+    /// <summary>Stable labels and descriptions for the two offline game modes.</summary>
+    public static class FrontEndGameModePolicy
+    {
+        public static string GetTitle(GameMode mode)
+        {
+            return mode == GameMode.FranchiseAuction
+                ? "FRANCHISE OWNER / PLAYER AUCTION"
+                : "DIRECT TOURNAMENT";
+        }
+
+        public static string GetDescription(GameMode mode)
+        {
+            return mode == GameMode.FranchiseAuction
+                ? "Build your franchise, manage its purse and assemble a squad through player signings."
+                : "Skip the auction and enter tournament play with a manually assembled team.";
+        }
+    }
+
     /// <summary>Single source for the user-facing BCR GROUP brand identity.</summary>
     public static class FrontEndBrandingIdentity
     {
@@ -48,6 +66,8 @@ namespace IPLLegends.Presentation
         private const string Preview = "IPLLegends_Match_Blockout";
         private static string selectedCareerId;
         private static int selectedOvers = 20;
+        private static GameMode selectedGameMode = GameMode.FranchiseAuction;
+        private bool showModeSelection;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
@@ -63,6 +83,7 @@ namespace IPLLegends.Presentation
         private string playerName = "", countryCode = "IND", countryName = "India", playerAge = "24", playerSalary = "5000000";
         private int playerRoleIndex;
         private Vector2 scroll;
+        private int lastTouchScrollFrame = -1;
         private string message = "";
         private Texture2D officialLogo;
 
@@ -76,47 +97,240 @@ namespace IPLLegends.Presentation
             Refresh();
             activeCareer = LoadSelectedCareer();
         }
+        private bool showPlayerRegistration;
+        private string lastRenderedPage = "";
+        private static bool themeReady;
+
+        private void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            string page = SceneManager.GetActiveScene().name;
+            if (page == Teams && showPlayerRegistration)
+            {
+                showPlayerRegistration = false;
+                message = "";
+                return;
+            }
+            if (page == Teams) SceneNavigator.Load(Hub);
+            else if (page == Setup) SceneNavigator.Load(Teams);
+            else if (page == Hub) SceneNavigator.Load("IPLLegends_MainMenu");
+            else if (page == Preview) SceneNavigator.Load(Setup);
+        }
+        private static Texture2D panelTexture, buttonTexture, buttonHoverTexture, fieldTexture, accentTexture;
         private void OnGUI()
         {
-            float w = Mathf.Min(720, Screen.width - 28);
-            GUILayout.BeginArea(new Rect((Screen.width-w)/2, 14, w, Screen.height-28), GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Space(8);
-            GUILayout.BeginHorizontal();
-            GUILayout.FlexibleSpace();
-            Rect logoRect = GUILayoutUtility.GetRect(112f, 112f, GUILayout.ExpandWidth(false));
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
-            if (officialLogo != null)
-                GUI.DrawTexture(logoRect, officialLogo, ScaleMode.ScaleToFit, true);
-            GUILayout.Label(FrontEndBrandingIdentity.GameTitle,
-                new GUIStyle(GUI.skin.label) { fontSize=30, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
-            GUILayout.Label(FrontEndBrandingIdentity.CompanyName,
-                new GUIStyle(GUI.skin.label) { fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter });
-            GUILayout.Label(FrontEndBrandingIdentity.Tagline,
-                new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
-            GUILayout.Label("OFFLINE CRICKET FRANCHISE SIMULATOR",
-                new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter });
-            GUILayout.Space(12);
+            ApplyVisualTheme();
+            Rect safe = Screen.safeArea;
+            float left = safe.xMin + 12f;
+            float top = Screen.height - safe.yMax + 10f;
+            float width = Mathf.Max(1f, safe.width - 24f);
+            float height = Mathf.Max(1f, safe.height - 20f);
+            Rect frame = new Rect(left, top, width, height);
             string page = SceneManager.GetActiveScene().name;
+            if (!string.Equals(lastRenderedPage, page, StringComparison.Ordinal))
+            {
+                scroll = Vector2.zero;
+                lastRenderedPage = page;
+            }
+
+            // Fixed brand header; only the content region scrolls.
+            Rect header = new Rect(frame.x, frame.y, frame.width, 104f);
+            GUI.Box(header, GUIContent.none, GUI.skin.box);
+            if (officialLogo != null)
+                GUI.DrawTexture(new Rect(header.x + 12f, header.y + 10f, 76f, 76f), officialLogo, ScaleMode.ScaleToFit, true);
+            GUI.Label(new Rect(header.x + 96f, header.y + 18f, header.width - 108f, 34f),
+                FrontEndBrandingIdentity.GameTitle, FrontEndUiStyles.title);
+            GUI.Label(new Rect(header.x + 98f, header.y + 52f, header.width - 110f, 22f),
+                FrontEndBrandingIdentity.CompanyName + "  •  " + FrontEndBrandingIdentity.Tagline, FrontEndUiStyles.subtitle);
+
+            float footerHeight = page == Teams ? 76f : 0f;
+            Rect content = new Rect(frame.x, frame.y + 112f, frame.width,
+                Mathf.Max(100f, frame.height - 120f - footerHeight));
+            ApplyMobileScrollInput(content);
+            GUILayout.BeginArea(content);
+            scroll = GUILayout.BeginScrollView(scroll, false, true);
+            GUILayout.Space(10f);
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
+            else if (page == Teams && showPlayerRegistration) PlayerRegistrationScreen();
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
             else StadiumPreview();
-            if (!string.IsNullOrEmpty(message)) GUILayout.Label(message, GUI.skin.box);
-            GUILayout.EndScrollView(); GUILayout.EndArea();
+            if (!string.IsNullOrEmpty(message))
+                GUILayout.Label(message, FrontEndUiStyles.notice, GUILayout.MinHeight(44f));
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+
+            if (page == Teams)
+            {
+                Rect footer = new Rect(frame.x, frame.y + frame.height - 70f, frame.width, 70f);
+                GUI.Box(footer, GUIContent.none, GUI.skin.box);
+                if (showPlayerRegistration)
+                {
+                    float gap = 10f, half = (footer.width - gap - 24f) * 0.5f;
+                    if (GUI.Button(new Rect(footer.x + 10f, footer.y + 10f, half, 50f), "BACK TO SQUAD", FrontEndUiStyles.secondaryButton))
+                    { showPlayerRegistration = false; message = ""; }
+                    if (GUI.Button(new Rect(footer.x + 14f + half, footer.y + 10f, half, 50f), "REGISTER PLAYER", FrontEndUiStyles.primaryButton))
+                        AddPlayer(SelectedCareer());
+                }
+                else
+                {
+                    if (GUI.Button(new Rect(footer.x + 10f, footer.y + 10f, footer.width - 20f, 50f),
+                        "CONTINUE TO MATCH SETUP", FrontEndUiStyles.primaryButton))
+                        ContinueToMatchSetup();
+                }
+            }
+        }
+
+        private void ApplyMobileScrollInput(Rect viewport)
+        {
+            // Handle the editor mouse wheel on its own IMGUI event.
+            if (Event.current != null && Event.current.type == EventType.ScrollWheel)
+            {
+                Vector2 mouse = Event.current.mousePosition;
+                if (viewport.Contains(mouse))
+                {
+                    scroll.y = Mathf.Max(0f, scroll.y + Event.current.delta.y * 24f);
+                    Event.current.Use();
+                }
+                return;
+            }
+
+            // IMGUI can invoke OnGUI several times per frame (Layout, Repaint, etc.).
+            // Apply each touch delta once per rendered frame to avoid multiplying scroll speed.
+            if (Input.touchCount <= 0 || Event.current == null ||
+                Event.current.type != EventType.Repaint || lastTouchScrollFrame == Time.frameCount)
+                return;
+
+            lastTouchScrollFrame = Time.frameCount;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                Vector2 guiPoint = new Vector2(touch.position.x, Screen.height - touch.position.y);
+                if (!viewport.Contains(guiPoint) || touch.phase != TouchPhase.Moved) continue;
+                scroll.y = Mathf.Max(0f, scroll.y + touch.deltaPosition.y);
+            }
+        }
+
+        private static void ApplyVisualTheme()
+        {
+            if (themeReady) return;
+            themeReady = true;
+            panelTexture = MakeTexture(new Color(0.035f, 0.055f, 0.085f, 0.98f));
+            buttonTexture = MakeTexture(new Color(0.12f, 0.17f, 0.23f, 1f));
+            buttonHoverTexture = MakeTexture(new Color(0.18f, 0.25f, 0.32f, 1f));
+            fieldTexture = MakeTexture(new Color(0.075f, 0.10f, 0.14f, 1f));
+            accentTexture = MakeTexture(new Color(0.72f, 0.55f, 0.22f, 1f));
+            GUI.skin.box.normal.background = panelTexture;
+            GUI.skin.box.border = new RectOffset(12, 12, 12, 12);
+            GUI.skin.box.padding = new RectOffset(14, 14, 12, 12);
+            GUI.skin.label.normal.textColor = new Color(0.91f, 0.93f, 0.96f);
+            GUI.skin.label.fontSize = 17;
+            GUI.skin.label.wordWrap = true;
+            GUI.skin.button.normal.background = buttonTexture;
+            GUI.skin.button.hover.background = buttonHoverTexture;
+            GUI.skin.button.active.background = accentTexture;
+            GUI.skin.button.normal.textColor = Color.white;
+            GUI.skin.button.hover.textColor = Color.white;
+            GUI.skin.button.fontSize = 17;
+            GUI.skin.button.fontStyle = FontStyle.Bold;
+            GUI.skin.button.padding = new RectOffset(12, 12, 12, 12);
+            GUI.skin.textField.normal.background = fieldTexture;
+            GUI.skin.textField.focused.background = fieldTexture;
+            GUI.skin.textField.normal.textColor = Color.white;
+            GUI.skin.textField.fontSize = 18;
+            GUI.skin.textField.padding = new RectOffset(12, 12, 10, 10);
+            GUI.skin.toggle.normal.textColor = Color.white;
+            GUI.skin.toggle.fontSize = 16;
+            FrontEndUiStyles.Build();
+        }
+
+        private static Texture2D MakeTexture(Color color)
+        {
+            Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.hideFlags = HideFlags.HideAndDontSave;
+            texture.SetPixel(0, 0, color);
+            texture.Apply();
+            return texture;
+        }
+
+        private void PlayerRegistrationScreen()
+        {
+            CareerSave career = SelectedCareer();
+            if (career == null) { GUILayout.Label("Select a valid saved franchise first."); return; }
+            int count = squads.GetSquad(career.careerId).Count;
+            GUILayout.Label("PLAYER REGISTRATION", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Add a player to " + career.franchise.branding.franchiseName + ". Your entry is saved locally.");
+            GUILayout.Label("SQUAD CAPACITY  " + count + " / 25", FrontEndUiStyles.pill);
+            playerName = Field("Player name", playerName);
+            countryCode = Field("Country code (e.g. IND)", countryCode);
+            countryName = Field("Country name", countryName);
+            playerAge = Field("Age (16–50)", playerAge);
+            playerSalary = Field("Contract salary (whole currency units)", playerSalary);
+            string[] roles = Enum.GetNames(typeof(PlayerRole));
+            GUILayout.Label("PLAYER ROLE", FrontEndUiStyles.fieldLabel);
+            playerRoleIndex = GUILayout.SelectionGrid(Mathf.Clamp(playerRoleIndex, 0, roles.Length - 1), roles, 2);
+            GUILayout.Label("Use accurate player details from a roster/source you are entitled to use.", FrontEndUiStyles.muted);
+        }
+
+        private void ContinueToMatchSetup()
+        {
+            CareerSave c = SelectedCareer();
+            CareerSave latest = c == null ? null : saves.LoadCareer(c.careerId);
+            PlayingXIValidationResult xi = latest == null
+                ? new PlayingXIValidationResult()
+                : PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
+            if (xi.IsValid) SceneNavigator.Load(Setup);
+            else message = "Save a valid Playing XI before continuing: " + string.Join(" ", xi.Errors);
         }
         private void MainMenu()
         {
             GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
             GUILayout.Label("Create a club, manage a local career and enter the stadium. No network connection required.");
-            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52))) { Refresh(); if (careers.Count>0) selectedCareerId=careers[0].careerId; SceneNavigator.Load(Hub); }
-            if (GUILayout.Button("NEW FRANCHISE", GUILayout.Height(52))) SceneNavigator.Load(Hub);
+            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52)))
+            {
+                Refresh();
+                if (careers.Count > 0)
+                {
+                    selectedCareerId = careers[0].careerId;
+                    selectedGameMode = careers[0].gameMode;
+                    SceneNavigator.Load(Teams);
+                }
+                else
+                {
+                    message = "No saved career found. Choose a game mode to start.";
+                    showModeSelection = true;
+                }
+            }
+            if (GUILayout.Button(showModeSelection ? "HIDE GAME MODES" : "NEW GAME", GUILayout.Height(52)))
+                showModeSelection = !showModeSelection;
+            if (showModeSelection) ModeSelection();
         }
+        private void ModeSelection()
+        {
+            GUILayout.Space(12);
+            GUILayout.Label("CHOOSE YOUR GAME MODE", GUI.skin.box);
+            GUILayout.Label("Both modes are designed for offline play.");
+            if (GUILayout.Button("FRANCHISE OWNER / PLAYER AUCTION", GUILayout.Height(58)))
+            {
+                selectedGameMode = GameMode.FranchiseAuction;
+                SceneNavigator.Load(Hub);
+            }
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(GameMode.FranchiseAuction));
+            GUILayout.Space(8);
+            if (GUILayout.Button("DIRECT TOURNAMENT — NO AUCTION", GUILayout.Height(58)))
+            {
+                selectedGameMode = GameMode.DirectTournament;
+                SceneNavigator.Load(Hub);
+            }
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(GameMode.DirectTournament));
+        }
+
         private void FranchiseHub()
         {
-            GUILayout.Label("FRANCHISE HUB"); GUILayout.Label("Create a locally saved career", GUI.skin.box);
+            GUILayout.Label(FrontEndGameModePolicy.GetTitle(selectedGameMode), GUI.skin.box);
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
+            GUILayout.Label("Create a locally saved game", GUI.skin.box);
             careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
             shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
             groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
@@ -126,7 +340,7 @@ namespace IPLLegends.Presentation
             foreach (var c in careers)
                 if (c!=null && c.franchise!=null && c.franchise.branding!=null &&
                     GUILayout.Button(c.careerName+"  •  "+c.franchise.branding.franchiseName,GUILayout.Height(42)))
-                { selectedCareerId=c.careerId; activeCareer=c; SceneNavigator.Load(Teams); }
+                { selectedCareerId=c.careerId; selectedGameMode=c.gameMode; activeCareer=c; SceneNavigator.Load(Teams); }
             if (GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
         }
         private void TeamSelection()
@@ -140,15 +354,7 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Career: "+c.careerName);
             RenderSquad(c);
             RenderPlayingXI(c);
-            if(GUILayout.Button("CONTINUE TO MATCH SETUP",GUILayout.Height(50)))
-            {
-                CareerSave latest = saves.LoadCareer(c.careerId);
-                PlayingXIValidationResult xi = latest == null
-                    ? new PlayingXIValidationResult()
-                    : PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
-                if (xi.IsValid) SceneNavigator.Load(Setup);
-                else message = "Save a valid Playing XI before continuing: " + string.Join(" ", xi.Errors);
-            }
+            // The fixed bottom action bar owns the primary Continue button.
             if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
         }
         private void RenderPlayingXI(CareerSave career)
@@ -285,25 +491,48 @@ namespace IPLLegends.Presentation
                 if(GUILayout.Button("RELEASE",GUILayout.Width(90))) { squads.ReleasePlayer(career.careerId,player.playerId); activeCareer=saves.LoadCareer(career.careerId); message="Released "+player.displayName+" from the active squad."; }
                 GUILayout.EndHorizontal();
             }
-            GUILayout.Space(8); GUILayout.Label("ADD PLAYER RECORD",GUI.skin.box);
-            playerName=Field("Player name",playerName); countryCode=Field("Country code (e.g. IND)",countryCode);
-            countryName=Field("Country name",countryName); playerAge=Field("Age (16–50)",playerAge);
-            playerSalary=Field("Contract salary (whole currency units)",playerSalary);
-            string[] roles=Enum.GetNames(typeof(PlayerRole));
-            playerRoleIndex=GUILayout.SelectionGrid(Mathf.Clamp(playerRoleIndex,0,roles.Length-1),roles,2);
-            GUILayout.Label("Only enter player details from a roster/source you are entitled to use. The game does not prefill fictional or unverified players.");
-            if(GUILayout.Button("REGISTER PLAYER TO THIS FRANCHISE",GUILayout.Height(44))) AddPlayer(career);
+            GUILayout.Space(12f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label("SQUAD MANAGEMENT", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Add, review and release locally saved player contracts.");
+            if (GUILayout.Button("OPEN PLAYER REGISTRATION  +", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+            { showPlayerRegistration = true; message = ""; }
+            GUILayout.EndVertical();
         }
         private void AddPlayer(CareerSave career)
         {
+            if (career == null)
+            {
+                message = "Select a valid saved franchise before registering a player.";
+                return;
+            }
             int age; long salary;
             if(!int.TryParse(playerAge,out age) || !long.TryParse(playerSalary,out salary))
             { message="Enter a valid age and whole-number contract salary."; return; }
-            CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
-                (PlayerRole)playerRoleIndex,salary,1);
-            if(!result.Success) { message=string.Join(" ",result.Errors); return; }
-            activeCareer=saves.LoadCareer(career.careerId);
-            playerName=""; message="Player registered and saved to this career.";
+            try
+            {
+                CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
+                    (PlayerRole)playerRoleIndex,salary,1);
+                if(!result.Success)
+                {
+                    message=string.Join(" ",result.Errors);
+                    Debug.LogWarning("Player registration rejected: " + message, this);
+                    return;
+                }
+                activeCareer=saves.LoadCareer(career.careerId);
+                Refresh();
+                playerName="";
+                playerAge="24";
+                playerSalary="5000000";
+                showPlayerRegistration = false;
+                message="Player registered and saved to this career (" + squads.GetSquad(career.careerId).Count + "/25).";
+                Debug.Log(message, this);
+            }
+            catch (Exception ex)
+            {
+                message="Registration could not be saved: " + ex.Message;
+                Debug.LogException(ex, this);
+            }
         }
         private void MatchSetup()
         {
@@ -402,7 +631,7 @@ namespace IPLLegends.Presentation
                 var branding=new FranchiseBranding { franchiseName=franchiseName, shortName=shortName, city=city,
                     homeGroundId=groundId, homeGroundName=groundName, homeGroundCity=city };
                 FranchiseRecord franchise=FranchiseService.CreateFranchise(branding,1000000000L,800000000L,100000000L,FranchiseAcquisitionType.Created);
-                CareerSave career=saves.CreateCareer(careerName,GameMode.FranchiseAuction,"IPL-2026",franchise);
+                CareerSave career=saves.CreateCareer(careerName,selectedGameMode,"IPL-2026",franchise);
                 selectedCareerId=career.careerId; activeCareer=career; Refresh(); SceneNavigator.Load(Teams);
             } catch(Exception ex) { message="Could not save career: "+ex.Message; }
         }
