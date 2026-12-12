@@ -39,7 +39,7 @@ namespace IPLLegends.Presentation
         {
             return mode == GameMode.FranchiseAuction
                 ? "Build your franchise, manage its purse and assemble a squad through player signings."
-                : "Skip the auction and enter tournament play with a manually assembled team.";
+                : "Skip the auction. Choose a team and enter an offline tournament with automatically generated squads and Playing XIs.";
         }
     }
 
