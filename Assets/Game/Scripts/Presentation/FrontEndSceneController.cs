@@ -83,6 +83,7 @@ namespace IPLLegends.Presentation
         private string playerName = "", countryCode = "IND", countryName = "India", playerAge = "24", playerSalary = "5000000";
         private int playerRoleIndex;
         private Vector2 scroll;
+        private int lastTouchScrollFrame = -1;
         private string message = "";
         private Texture2D officialLogo;
 
@@ -183,20 +184,8 @@ namespace IPLLegends.Presentation
 
         private void ApplyMobileScrollInput(Rect viewport)
         {
-            // IMGUI ScrollView does not consistently receive drag gestures on all Android devices.
-            // Translate touch drags inside the content viewport into an explicit scroll offset.
-            if (Input.touchCount > 0)
-            {
-                for (int i = 0; i < Input.touchCount; i++)
-                {
-                    Touch touch = Input.GetTouch(i);
-                    Vector2 guiPoint = new Vector2(touch.position.x, Screen.height - touch.position.y);
-                    if (!viewport.Contains(guiPoint)) continue;
-                    if (touch.phase == TouchPhase.Moved)
-                        scroll.y = Mathf.Max(0f, scroll.y + touch.deltaPosition.y);
-                }
-            }
-            else if (Event.current != null && Event.current.type == EventType.ScrollWheel)
+            // Handle the editor mouse wheel on its own IMGUI event.
+            if (Event.current != null && Event.current.type == EventType.ScrollWheel)
             {
                 Vector2 mouse = Event.current.mousePosition;
                 if (viewport.Contains(mouse))
@@ -204,6 +193,22 @@ namespace IPLLegends.Presentation
                     scroll.y = Mathf.Max(0f, scroll.y + Event.current.delta.y * 24f);
                     Event.current.Use();
                 }
+                return;
+            }
+
+            // IMGUI can invoke OnGUI several times per frame (Layout, Repaint, etc.).
+            // Apply each touch delta once per rendered frame to avoid multiplying scroll speed.
+            if (Input.touchCount <= 0 || Event.current == null ||
+                Event.current.type != EventType.Repaint || lastTouchScrollFrame == Time.frameCount)
+                return;
+
+            lastTouchScrollFrame = Time.frameCount;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                Vector2 guiPoint = new Vector2(touch.position.x, Screen.height - touch.position.y);
+                if (!viewport.Contains(guiPoint) || touch.phase != TouchPhase.Moved) continue;
+                scroll.y = Mathf.Max(0f, scroll.y + touch.deltaPosition.y);
             }
         }
 
