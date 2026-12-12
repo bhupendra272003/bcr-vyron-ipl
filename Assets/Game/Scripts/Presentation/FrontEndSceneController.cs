@@ -145,6 +145,7 @@ namespace IPLLegends.Presentation
             float footerHeight = page == Teams ? 76f : 0f;
             Rect content = new Rect(frame.x, frame.y + 112f, frame.width,
                 Mathf.Max(100f, frame.height - 120f - footerHeight));
+            ApplyMobileScrollInput(content);
             GUILayout.BeginArea(content);
             scroll = GUILayout.BeginScrollView(scroll, false, true);
             GUILayout.Space(10f);
@@ -176,6 +177,32 @@ namespace IPLLegends.Presentation
                     if (GUI.Button(new Rect(footer.x + 10f, footer.y + 10f, footer.width - 20f, 50f),
                         "CONTINUE TO MATCH SETUP", FrontEndUiStyles.primaryButton))
                         ContinueToMatchSetup();
+                }
+            }
+        }
+
+        private void ApplyMobileScrollInput(Rect viewport)
+        {
+            // IMGUI ScrollView does not consistently receive drag gestures on all Android devices.
+            // Translate touch drags inside the content viewport into an explicit scroll offset.
+            if (Input.touchCount > 0)
+            {
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    Touch touch = Input.GetTouch(i);
+                    Vector2 guiPoint = new Vector2(touch.position.x, Screen.height - touch.position.y);
+                    if (!viewport.Contains(guiPoint)) continue;
+                    if (touch.phase == TouchPhase.Moved)
+                        scroll.y = Mathf.Max(0f, scroll.y + touch.deltaPosition.y);
+                }
+            }
+            else if (Event.current != null && Event.current.type == EventType.ScrollWheel)
+            {
+                Vector2 mouse = Event.current.mousePosition;
+                if (viewport.Contains(mouse))
+                {
+                    scroll.y = Mathf.Max(0f, scroll.y + Event.current.delta.y * 24f);
+                    Event.current.Use();
                 }
             }
         }
@@ -477,14 +504,30 @@ namespace IPLLegends.Presentation
             int age; long salary;
             if(!int.TryParse(playerAge,out age) || !long.TryParse(playerSalary,out salary))
             { message="Enter a valid age and whole-number contract salary."; return; }
-            CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
-                (PlayerRole)playerRoleIndex,salary,1);
-            if(!result.Success) { message=string.Join(" ",result.Errors); return; }
-            activeCareer=saves.LoadCareer(career.careerId);
-            Refresh();
-            playerName="";
-            showPlayerRegistration = false;
-            message="Player registered and saved to this career.";
+            try
+            {
+                CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
+                    (PlayerRole)playerRoleIndex,salary,1);
+                if(!result.Success)
+                {
+                    message=string.Join(" ",result.Errors);
+                    Debug.LogWarning("Player registration rejected: " + message, this);
+                    return;
+                }
+                activeCareer=saves.LoadCareer(career.careerId);
+                Refresh();
+                playerName="";
+                playerAge="24";
+                playerSalary="5000000";
+                showPlayerRegistration = false;
+                message="Player registered and saved to this career (" + squads.GetSquad(career.careerId).Count + "/25).";
+                Debug.Log(message, this);
+            }
+            catch (Exception ex)
+            {
+                message="Registration could not be saved: " + ex.Message;
+                Debug.LogException(ex, this);
+            }
         }
         private void MatchSetup()
         {
