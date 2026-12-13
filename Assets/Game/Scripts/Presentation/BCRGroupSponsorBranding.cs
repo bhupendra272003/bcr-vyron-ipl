@@ -60,16 +60,16 @@ namespace IPLLegends.Presentation
         {
             switch ((franchiseCode ?? string.Empty).Trim().ToUpperInvariant())
             {
-                case "RR": return "OwnerLogo_CAndR";
-                case "MI": return "OwnerLogo_Reliance";
-                case "CSK": return "OwnerLogo_IndiaCements";
-                case "RCB": return "OwnerLogo_UnitedSpirits";
-                case "SRH": return "OwnerLogo_SunTV";
-                case "DC": return "OwnerLogo_JSWGMR";
-                case "GT": return "OwnerLogo_CVC";
-                case "AG": return "OwnerLogo_Adani";
-                case "PBKS": return "OwnerLogo_PunjabKingsOwners";
-                case "KKR": return "OwnerLogo_KnightRidersSports";
+                case "RR": return "OwnerLogo_RR";
+                case "MI": return "OwnerLogo_MI";
+                case "CSK": return "OwnerLogo_CSK";
+                case "RCB": return "OwnerLogo_RCB";
+                case "SRH": return "OwnerLogo_SRH";
+                case "DC": return "OwnerLogo_DC";
+                case "GT": return "OwnerLogo_GT";
+                case "AG": return "OwnerLogo_AG";
+                case "PBKS": return "OwnerLogo_PBKS";
+                case "KKR": return "OwnerLogo_KKR";
                 default: return string.Empty;
             }
         }
