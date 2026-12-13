@@ -235,9 +235,14 @@ namespace IPLLegends.Tests
             int primary = 0;
             foreach (var stadium in IPLStadiumCatalog.All) if (stadium.isPrimaryHomeGround) primary++;
             Assert.AreEqual(10, primary);
-            Assert.AreEqual(13, IPLStadiumCatalog.GetSeasonAssignments(2026).Count);
-            Assert.AreEqual("Jaipur", IPLStadiumCatalog.GetById("sawai-mansingh").city);
-            Assert.AreEqual(2, IPLStadiumCatalog.GetFranchiseGrounds("RR").Count);
+            Assert.AreEqual(10, IPLStadiumCatalog.GetSeasonAssignments(2026).Count);
+            Assert.AreEqual("Udaipur", IPLStadiumCatalog.GetById("bcr-cricket-stadium").city);
+            Assert.AreEqual("RR", IPLStadiumCatalog.GetById("bcr-cricket-stadium").franchiseId);
+            Assert.AreEqual("AG", IPLStadiumCatalog.GetById("barsapara").franchiseId);
+            Assert.IsTrue(IPLStadiumCatalog.GetById("barsapara").isPrimaryHomeGround);
+            Assert.AreEqual(1, IPLStadiumCatalog.GetFranchiseGrounds("RR").Count);
+            Assert.IsNull(IPLStadiumCatalog.GetById("sawai-mansingh"));
+            Assert.IsNull(IPLStadiumCatalog.GetById("ekana"));
         }
 
         private static PlayerRecord Player(string id, string country)
