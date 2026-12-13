@@ -27,9 +27,8 @@ namespace IPLLegends.Application
                 finance.tradeWindowBonusRemaining = 0L;
                 finance.tradeWindowBonusGranted = false;
             }
-            // Grant when the roster reaches 25, even if the trade window was opened earlier.
-            // The persisted flag prevents the allowance from being re-issued after it is spent.
-            if (!finance.tradeWindowBonusGranted && career.squad.Count == MaximumSquadSize)
+            // Fixed additional ₹2 crore trade-window credit; released-player proceeds are tracked separately.
+            if (!finance.tradeWindowBonusGranted)
             {
                 finance.tradeWindowBonusRemaining = FullSquadTradeWindowBonus;
                 finance.tradeWindowBonusGranted = true;
@@ -75,15 +74,13 @@ namespace IPLLegends.Application
                 return Fail("The buying team has reached the maximum squad size.", out error);
             if (seller.squad.Count <= MinimumSquadSize)
                 return Fail("The selling team must retain at least 18 players. Propose a two-way player swap instead.", out error);
-
             var buyerAfter = new List<PlayerRecord>(buyer.squad) { player };
             var sellerAfter = new List<PlayerRecord>(seller.squad);
             sellerAfter.Remove(player);
             if (!SquadCompositionPolicy.ValidateComplete(buyerAfter).IsValid)
-                return Fail("The buying team's squad would exceed its composition limits.", out error);
+                return Fail("The buying team's squad would violate squad composition rules.", out error);
             if (!SquadCompositionPolicy.ValidateComplete(sellerAfter).IsValid)
-                return Fail("The selling team's squad would fall below its required composition limits.", out error);
-
+                return Fail("The selling team's squad would violate squad composition rules.", out error);
             seller.squad.Remove(player);
             buyer.squad.Add(player);
             player.contract.franchiseId = buyer.franchise.franchiseId;
@@ -92,7 +89,6 @@ namespace IPLLegends.Application
             return true;
         }
 
-        /// <summary>Two franchises exchange reserve players; cashAdjustment is paid by team A to team B.</summary>
         public static bool TrySwap(CareerSave teamA, string playerAId, CareerSave teamB, string playerBId,
             long cashAdjustment, bool tradeWindowOpen, out string error)
         {
@@ -109,7 +105,6 @@ namespace IPLLegends.Application
             if (playerAId == playerBId || IsInPlayingXI(teamA.playingXI, playerAId) ||
                 IsInPlayingXI(teamB.playingXI, playerBId))
                 return Fail("Both players must be different non-playing/reserve players.", out error);
-
             var aAfter = new List<PlayerRecord>(teamA.squad);
             var bAfter = new List<PlayerRecord>(teamB.squad);
             aAfter.Remove(playerA); aAfter.Add(playerB);
@@ -117,7 +112,6 @@ namespace IPLLegends.Application
             if (!SquadCompositionPolicy.ValidateComplete(aAfter).IsValid ||
                 !SquadCompositionPolicy.ValidateComplete(bAfter).IsValid)
                 return Fail("The proposed swap would violate a squad size or nationality limit.", out error);
-
             teamA.squad.Remove(playerA); teamB.squad.Remove(playerB);
             teamA.squad.Add(playerB); teamB.squad.Add(playerA);
             playerA.contract.franchiseId = teamB.franchise.franchiseId;
@@ -140,7 +134,7 @@ namespace IPLLegends.Application
             b.squad = b.squad ?? new List<PlayerRecord>();
             if (!SquadCompositionPolicy.ValidateComplete(a.squad).IsValid ||
                 !SquadCompositionPolicy.ValidateComplete(b.squad).IsValid)
-                return Fail("Both teams must have a valid squad of 18–25 players with no more than eight overseas players before trading.", out error);
+                return Fail("Both teams must have valid 18–25 player squads, no more than eight overseas players and at least one Associate player.", out error);
             return true;
         }
 
@@ -180,6 +174,7 @@ namespace IPLLegends.Application
         public int SquadSize { get; internal set; }
         public int IndianPlayers { get; internal set; }
         public int OverseasPlayers { get; internal set; }
+        public int AssociatePlayers { get; internal set; }
         public List<string> Errors { get; } = new List<string>();
         public bool IsValid => Errors.Count == 0;
     }
@@ -207,11 +202,16 @@ namespace IPLLegends.Application
                 if (!PlayerEligibilityPolicy.IsEligible(player.countryCode))
                     result.Errors.Add("Player " + player.displayName + " has an ineligible nationality.");
                 else if (PlayerEligibilityPolicy.CountsAsOverseas(player.countryCode))
+                {
                     result.OverseasPlayers++;
+                    if (PlayerEligibilityPolicy.IsAssociateCountry(player.countryCode)) result.AssociatePlayers++;
+                }
                 else result.IndianPlayers++;
             }
             if (result.OverseasPlayers > MaximumOverseasPlayers)
-                result.Errors.Add("A squad may contain no more than eight overseas players.");
+                result.Errors.Add("A squad may contain no more than eight overseas players, including Associate-nation players.");
+            if (result.AssociatePlayers < 1)
+                result.Errors.Add("A tournament squad must include at least one Associate-nation player.");
             return result;
         }
     }
