@@ -1,23 +1,47 @@
 # BCR's IPL
-**Designed by BCR Group** — offline-first Unity mobile cricket franchise game.
+**Designed by BCR Group** — an offline-first Unity mobile cricket franchise prototype.
 
-## Setup
-Open repository root in Unity Hub using Unity 2022.3 LTS. Install Android Build Support (SDK/NDK + OpenJDK); iOS builds require macOS, iOS Build Support and Xcode. Wait for URP packages to resolve, then run **BCR Group → Setup Project** once to create the URP asset, main scene and build settings. Select Android in Build Settings and build APK/AAB. Set bundle ID `com.bcrgroup.bcrsipl`.
+## Open the project
+- Unity **2022.3.62f1** (URP 14.0.11).
+- Open the repository root in Unity Hub and allow package import to finish.
+- Run **BCR Group → Setup Project** once. This creates the URP renderer/pipeline, main-menu and live-match scenes, Android/iOS player settings, and build-scene list.
+- Press Play from the generated main-menu scene.
 
-## Architecture
-`Assets/BCR/Runtime/{Data,Core,AI,UI,Audio,SaveSystem}` separate data, rules, simulation, decision logic, presentation, sound and local persistence. `Assets/BCR/Editor` creates the project scene/pipeline. `Assets/BCR/Tests/EditMode` contains rules tests. Editable rosters live at `Assets/StreamingAssets/Data/teams.json`.
+## Android APK
+Install Android Build Support (SDK, NDK and OpenJDK) in Unity Hub. Use **BCR Group → Build → Android APK** or run the GitHub Actions **Android APK build** workflow manually. The workflow uploads `BCRsIPL-Android-APK` as an artifact. The project is configured for ARM64, IL2CPP, Android API 26+, and package ID `com.bcrgroup.bcrsipl`.
 
-## Offline
-No network calls, login, telemetry or remote configuration. Career saves use JSON under `Application.persistentDataPath`.
+## iOS
+iOS export requires macOS, iOS Build Support and Xcode. Open the generated Xcode project in Xcode to sign and deploy.
 
-## Roster snapshot
-Published 2027 retentions plus the 9 Dec PBKS–GT trade; auction list as published 3 Dec. Auction scheduled for 16 Dec 2026, so no future auction results are fabricated. Ratings are gameplay estimates. Pakistan and Bangladesh players are excluded. RR is Rajputana Royals; LSG is replaced by Assam Guardians.
+## Folder map
+- `Assets/BCR/Runtime/Data` — serializable player, team, season and match models.
+- `Assets/StreamingAssets/Data/teams.json` — editable offline roster and auction pool.
+- `Assets/BCR/Runtime/Core` — squad validation, delivery/match engine, fixtures, points, playoffs and awards.
+- `Assets/BCR/Runtime/AI` — auction and trade decisions.
+- `Assets/BCR/Runtime/Match3D` — procedural stadium, player rigs, ball physics, live match and input.
+- `Assets/BCR/Runtime/UI` — splash, menus, career flow and live-match screens.
+- `Assets/BCR/Runtime/Audio` — generated audio helpers.
+- `Assets/BCR/Runtime/SaveSystem` — local JSON career persistence.
+- `Assets/BCR/Editor` — project setup and Android/iOS build entry points.
+- `Assets/BCR/Tests/EditMode` — squad, match-rules, NRR, fixtures and playoff tests.
+- `Assets/Resources/BCRGroupLogo.png` — BCR splash/menu/app icon source.
+- `ProjectSettings` and `Packages` — Unity version and package dependencies.
+
+## Offline and saves
+The game does not require a server or make runtime network calls. Career saves are written as JSON under `Application.persistentDataPath`. Large visual/audio source assets are covered by Git LFS through `.gitattributes`.
+
+## Implemented in this build
+- 10-team offline roster database, including Rajputana Royals (RR) and Assam Guardians (AG).
+- Squad validation, trade/auction decision logic, local career save/resume, selectable 5/10/20-over formats.
+- 14 league fixtures per team, points/NRR, six-team playoff bracket, simulation and season awards.
+- Procedural 3D cricket ground, team-colour player rigs, swipe/tap batting, defend/loft/run, bowling line/length controls, pace/spin and variations, field layout toggle, camera toggle, ball trail/physics, DRS review prompt, generated SFX and BCR sponsor boards.
+- Quick Match and Practice entry points.
+
+## Known limits
+This is an early playable Unity prototype, not a finished commercial-grade cricket simulator. Player models and stadiums are procedural low-poly representations; there are no captured real-player likenesses, motion-captured animations, full broadcast camera suite, online multiplayer, or official IPL assets. Fielding is simplified; the live-match gameplay and simulation share the delivery resolver, but the 3D match presentation still needs balancing and device-level testing. Roster ratings are gameplay estimates, and the dataset reflects the stated 2027 pre-auction snapshot rather than auction outcomes. The generated scene assets are created by the setup command and are not checked into source control.
 
 ## Validation
-Run Window → General → Test Runner → EditMode. Android build requires licensed Unity 2022.3 LTS and installed Android modules.
-
-## Roadmap and limits
-Phase 1: career data, squad rules, trade/auction decision logic, season formats, shared deterministic sim engine, 14 league matches per team, six-team playoffs, awards and local save foundation. Phase 2: live 3D batting/bowling/fielding, touch controls and physics. Phase 3: detailed stadiums, kits, player models, animations, audio and optimisation. Phase 1 does not claim production-grade 3D gameplay.
+Run **Window → General → Test Runner → EditMode**. GitHub Actions uses the Unity license secrets. The current CI attempts have been blocked during Unity activation by a license timestamp validation error; that is an environment/licensing issue, so the latest code has not yet received a green Unity test run. Refresh the Unity Personal license file/credentials and rerun the workflow before treating the build as verified.
 
 ## Legal
 Fan-made game for personal use. IPL names and logos belong to their owners.
