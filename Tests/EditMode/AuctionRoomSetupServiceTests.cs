@@ -94,6 +94,21 @@ namespace IPLLegends.Tests
                     new[] { Branding("Rival XI", "RIVAL", "Rival City") }));
         }
 
+        [Test]
+        public void FreshRoomSupportsTenFranchisesButRejectsEleven()
+        {
+            var nineOpponents = new List<FranchiseBranding>();
+            for (int i = 1; i <= AuctionRoomSetupService.MaximumFranchises - 1; i++)
+                nineOpponents.Add(Branding("Rival " + i, "R" + i.ToString("00"), "City " + i));
+
+            AuctionRoomService room = AuctionRoomSetupService.CreateRoom(OwnerCareer(), nineOpponents);
+            Assert.AreEqual(AuctionRoomSetupService.MaximumFranchises, room.GetFranchises().Count);
+
+            nineOpponents.Add(Branding("Rival 10", "R10", "City 10"));
+            Assert.Throws<ArgumentException>(() =>
+                AuctionRoomSetupService.CreateRoom(OwnerCareer(), nineOpponents));
+        }
+
         private static CareerSave OwnerCareer()
         {
             FranchiseRecord franchise = FranchiseService.CreateFranchise(
