@@ -1,0 +1,2 @@
+using System.IO;using UnityEngine;
+namespace BCR.IPL.Data{public static class TeamDatabaseLoader{public static TeamDatabase Load(){var p=Path.Combine(Application.streamingAssetsPath,"Data/teams.json");if(!File.Exists(p)){Debug.LogError("Missing offline roster JSON: "+p);return new TeamDatabase();}try{return JsonUtility.FromJson<TeamDatabase>(File.ReadAllText(p))??new TeamDatabase();}catch(System.Exception e){Debug.LogError(e);return new TeamDatabase();}}}}

@@ -1,22 +1,23 @@
 # BCR's IPL
+**Designed by BCR Group** — offline-first Unity mobile cricket franchise game.
 
-Designed by BCR Group. Offline-first browser cricket career game.
+## Setup
+Open repository root in Unity Hub using Unity 2022.3 LTS. Install Android Build Support (SDK/NDK + OpenJDK); iOS builds require macOS, iOS Build Support and Xcode. Wait for URP packages to resolve, then run **BCR Group → Setup Project** once to create the URP asset, main scene and build settings. Select Android in Build Settings and build APK/AAB. Set bundle ID `com.bcrgroup.bcrsipl`.
 
-## Run locally
-Open index.html for basic play. For PWA installation and service-worker caching, serve the folder over localhost/HTTPS, e.g. `python -m http.server 8000`, then visit `http://localhost:8000`.
+## Architecture
+`Assets/BCR/Runtime/{Data,Core,AI,UI,Audio,SaveSystem}` separate data, rules, simulation, decision logic, presentation, sound and local persistence. `Assets/BCR/Editor` creates the project scene/pipeline. `Assets/BCR/Tests/EditMode` contains rules tests. Editable rosters live at `Assets/StreamingAssets/Data/teams.json`.
 
-## GitHub Pages
-Settings → Pages → Deploy from branch → `main` → `/ (root)`. Expected URL: https://bhupendra272003.github.io/bcr-vyron-ipl/.
+## Offline
+No network calls, login, telemetry or remote configuration. Career saves use JSON under `Application.persistentDataPath`.
 
-## Files
-- index.html: app shell
-- styles.css: responsive royal black/gold/silver UI
-- app.js: career, squad validation, roster recruitment, fixture generation, match simulation, points and awards
-- data/teams.json: editable 2027 retention roster seed
-- manifest.json and sw.js: PWA install and offline cache
-- bcr logo.png and franchise images: preserved artwork
+## Roster snapshot
+Published 2027 retentions plus the 9 Dec PBKS–GT trade; auction list as published 3 Dec. Auction scheduled for 16 Dec 2026, so no future auction results are fabricated. Ratings are gameplay estimates. Pakistan and Bangladesh players are excluded. RR is Rajputana Royals; LSG is replaced by Assam Guardians.
 
-## Limits
-This first playable browser release uses simulated match outcomes; it is not a ball-by-ball licensed cricket engine. Auction and trades are simplified. Player ratings and some gameplay attributes are fictional. Local saves are device/browser-specific. The 2027 auction is scheduled for 16 December 2026; the data uses the announced retention snapshot.
+## Validation
+Run Window → General → Test Runner → EditMode. Android build requires licensed Unity 2022.3 LTS and installed Android modules.
 
-Legal: Fan-made game for personal use. IPL names/logos belong to their owners.
+## Roadmap and limits
+Phase 1: career data, squad rules, trade/auction decision logic, season formats, shared deterministic sim engine, playoffs, awards and save foundation. Phase 2: live 3D batting/bowling/fielding, touch controls and physics. Phase 3: detailed stadiums, kits, player models, animations, audio and optimisation. Phase 1 does not claim production-grade 3D gameplay.
+
+## Legal
+Fan-made game for personal use. IPL names and logos belong to their owners.

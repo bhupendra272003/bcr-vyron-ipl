@@ -1,0 +1,1 @@
+using UnityEngine;namespace BCR.IPL.Audio{public sealed class ProceduralAudio:MonoBehaviour{AudioSource src;void Awake(){src=gameObject.AddComponent<AudioSource>();src.playOnAwake=false;}public void CrowdPulse(float pitch=1){if(src==null)return;src.pitch=pitch;var clip=AudioClip.Create("BCR Crowd",512,1,22050,false);src.PlayOneShot(clip);}}}

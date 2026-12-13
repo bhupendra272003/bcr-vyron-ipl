@@ -1,0 +1,8 @@
+{
+  "name": "BCR.Runtime",
+  "rootNamespace": "BCR.IPL",
+  "references": [
+    "Unity.ugui"
+  ],
+  "autoReferenced": true
+}
