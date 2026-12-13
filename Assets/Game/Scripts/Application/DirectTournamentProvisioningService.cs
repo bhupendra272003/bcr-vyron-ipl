@@ -5,6 +5,7 @@ using IPLLegends.Core;
 using IPLLegends.Franchise;
 using IPLLegends.Persistence;
 using IPLLegends.Players;
+using IPLLegends.Tournament;
 
 namespace IPLLegends.Application
 {
@@ -98,6 +99,26 @@ namespace IPLLegends.Application
 
                 saves.SaveCareer(career);
                 result.Add(career);
+            }
+
+            // Create the authoritative double-round-robin fixture list once, then persist
+            // the same tournament snapshot in every participating career save.
+            var teamIds = result.Select(team => team.franchise.franchiseId).ToList();
+            int seasonYear = 2026;
+            int marker = tournamentKey.LastIndexOf('-');
+            if (marker >= 0)
+            {
+                int parsedYear;
+                if (int.TryParse(tournamentKey.Substring(marker + 1), out parsedYear) && parsedYear >= 2008)
+                    seasonYear = parsedYear;
+            }
+            string tournamentId = "BCR-DIRECT-" + tournamentKey.Trim();
+            TournamentSnapshot snapshot = TournamentService.CreateDoubleRoundRobin(
+                tournamentId, seasonYear, 20, teamIds).ExportSnapshot();
+            foreach (CareerSave team in result)
+            {
+                team.tournament = snapshot;
+                saves.SaveCareer(team);
             }
 
             return result;
