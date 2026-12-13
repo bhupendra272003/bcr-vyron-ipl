@@ -35,6 +35,8 @@ namespace IPLLegends.Tests
 
             Assert.AreEqual(10, teams.Count);
             Assert.AreEqual(10, teams.Select(t => t.franchise.franchiseId).Distinct().Count());
+            Assert.AreEqual(90, teams[0].tournament.fixtures.Count);
+            Assert.AreEqual(10, teams[0].tournament.standings.Count);
             foreach (var team in teams)
             {
                 Assert.AreEqual(GameMode.DirectTournament, team.gameMode);
@@ -57,6 +59,13 @@ namespace IPLLegends.Tests
             Assert.AreEqual(10, second.Count);
             Assert.AreEqual(10, saves.ListCareers().Count(c =>
                 c.gameMode == GameMode.DirectTournament && c.seasonId == "DIRECT-RETRY-SEASON"));
+            var savedFirst = saves.LoadCareer(first[0].careerId);
+            savedFirst.tournament.fixtures[0].status = IPLLegends.Tournament.TournamentFixtureStatus.Completed;
+            saves.SaveCareer(savedFirst);
+            service.CreateOrLoad("RETRY-SEASON");
+            Assert.AreEqual(IPLLegends.Tournament.TournamentFixtureStatus.Completed,
+                saves.LoadCareer(first[0].careerId).tournament.fixtures[0].status,
+                "Re-provisioning must not reset recorded tournament progress.");
             CollectionAssert.AreEqual(
                 first.Select(c => c.careerId).OrderBy(x => x).ToArray(),
                 second.Select(c => c.careerId).OrderBy(x => x).ToArray());
