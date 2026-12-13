@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using IPLLegends.Application;
 using IPLLegends.Core;
@@ -24,7 +25,7 @@ namespace IPLLegends.Tests
 
             Assert.AreEqual(2, room.GetFranchises().Count);
             Assert.AreSame(career.franchise, room.GetFranchise(career.franchise.franchiseId));
-            FranchiseRecord ai = room.GetFranchises().Find(team => team.franchiseId != career.franchise.franchiseId);
+            FranchiseRecord ai = room.GetFranchises().First(team => team.franchiseId != career.franchise.franchiseId);
             Assert.IsNotNull(ai);
             Assert.AreEqual("Rival XI", ai.branding.franchiseName);
             Assert.AreEqual(800000000L, ai.finance.playerPurse);
