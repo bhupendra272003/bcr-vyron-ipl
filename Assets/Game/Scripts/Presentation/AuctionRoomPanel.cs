@@ -87,9 +87,7 @@ namespace IPLLegends.Presentation
                     if (GUILayout.Button(label, GUILayout.Height(42f)))
                     {
                         selectedLotId = lot.lotId;
-                        bidAmountText = (lot.currentBid > 0
-                            ? room.GetOpenLot(lot.lotId).currentBid + AuctionRoomService.MinimumBidIncrement
-                            : lot.basePrice).ToString(CultureInfo.InvariantCulture);
+                        bidAmountText = room.GetNextMinimumBidForLot(lot.lotId).ToString(CultureInfo.InvariantCulture);
                     }
                 }
             }
@@ -168,9 +166,7 @@ namespace IPLLegends.Presentation
                 if (accepted > 0) SaveNow();
                 AuctionLot refreshed = room.GetOpenLot(lot.lotId);
                 if (refreshed != null)
-                    bidAmountText = refreshed.currentBid > 0
-                        ? (refreshed.currentBid + AuctionRoomService.MinimumBidIncrement).ToString(CultureInfo.InvariantCulture)
-                        : refreshed.basePrice.ToString(CultureInfo.InvariantCulture);
+                    bidAmountText = room.GetNextMinimumBidForLot(refreshed.lotId).ToString(CultureInfo.InvariantCulture);
             }
             catch (Exception exception)
             {
@@ -194,8 +190,7 @@ namespace IPLLegends.Presentation
             AuctionLot next = room.GetOpenLots().FirstOrDefault();
             selectedLotId = next == null ? null : next.lotId;
             bidAmountText = next == null ? string.Empty :
-                (next.currentBid > 0 ? next.currentBid + AuctionRoomService.MinimumBidIncrement : next.basePrice)
-                    .ToString(CultureInfo.InvariantCulture);
+                room.GetNextMinimumBidForLot(next.lotId).ToString(CultureInfo.InvariantCulture);
             SaveNow();
         }
 
