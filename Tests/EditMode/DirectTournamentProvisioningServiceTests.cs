@@ -28,7 +28,7 @@ namespace IPLLegends.Tests
         }
 
         [Test]
-        public void CreatesTenOfflineTeamsWithEighteenPlayersAndValidAutomaticXis()
+        public void CreatesTenOfflineTeamsWithTwentyPlayersAndValidAutomaticXis()
         {
             var service = new DirectTournamentProvisioningService(saves);
             var teams = service.CreateOrLoad("TEST-SEASON");
@@ -40,11 +40,12 @@ namespace IPLLegends.Tests
             foreach (var team in teams)
             {
                 Assert.AreEqual(GameMode.DirectTournament, team.gameMode);
-                Assert.AreEqual(18, team.squad.Count);
+                Assert.AreEqual(20, team.squad.Count);
                 var composition = SquadCompositionPolicy.ValidateComplete(team.squad);
                 Assert.IsTrue(composition.IsValid, string.Join(" ", composition.Errors));
                 Assert.AreEqual(4, composition.OverseasPlayers);
-                Assert.AreEqual(14, composition.IndianPlayers);
+                Assert.AreEqual(16, composition.IndianPlayers);
+                Assert.IsFalse(team.squad.Any(p => p.countryCode == "PAK" || p.countryCode == "BAN"));
                 Assert.IsTrue(PlayingXISelectionPolicy.Validate(team, team.playingXI).IsValid);
                 Assert.AreEqual(11, team.playingXI.playerIds.Count);
                 Assert.IsTrue(team.squad.All(p => p.contract != null && p.contract.IsActive &&
