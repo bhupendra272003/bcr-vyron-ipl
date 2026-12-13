@@ -11,9 +11,27 @@ namespace IPLLegends.Application
     [Serializable]
     public sealed class AuctionBid
     {
+        public string lotId;
         public string franchiseId;
         public long amount;
         public bool isHuman;
+    }
+
+    [Serializable]
+    public sealed class AuctionSquadSnapshot
+    {
+        public string franchiseId;
+        public List<PlayerRecord> players = new List<PlayerRecord>();
+    }
+
+    [Serializable]
+    public sealed class AuctionRoomSnapshot
+    {
+        public int schemaVersion = 1;
+        public List<FranchiseRecord> franchises = new List<FranchiseRecord>();
+        public List<AuctionSquadSnapshot> squads = new List<AuctionSquadSnapshot>();
+        public List<AuctionLot> openLots = new List<AuctionLot>();
+        public List<AuctionBid> bidEvents = new List<AuctionBid>();
     }
 
     [Serializable]
@@ -52,6 +70,7 @@ namespace IPLLegends.Application
         private readonly HashSet<string> soldPlayerIds = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> openLotPlayerIds = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, AuctionLot> openLotsById = new Dictionary<string, AuctionLot>(StringComparer.Ordinal);
+        private readonly List<AuctionBid> bidEvents = new List<AuctionBid>();
 
         public AuctionRoomService(IList<FranchiseRecord> teams,
             IDictionary<string, List<PlayerRecord>> existingSquads)
@@ -73,6 +92,88 @@ namespace IPLLegends.Application
                         !string.IsNullOrWhiteSpace(player.playerId))
                         soldPlayerIds.Add(player.playerId);
             }
+        }
+
+        /// <summary>Creates a serializable checkpoint of every franchise, squad and active auction lot.</summary>
+        public AuctionRoomSnapshot ExportSnapshot()
+        {
+            var snapshot = new AuctionRoomSnapshot();
+            foreach (FranchiseRecord franchise in franchises)
+                snapshot.franchises.Add(franchise);
+            foreach (KeyValuePair<string, List<PlayerRecord>> entry in squads)
+                snapshot.squads.Add(new AuctionSquadSnapshot
+                {
+                    franchiseId = entry.Key,
+                    players = new List<PlayerRecord>(entry.Value)
+                });
+            foreach (AuctionLot lot in openLotsById.Values.OrderBy(x => x.lotId, StringComparer.Ordinal))
+                snapshot.openLots.Add(new AuctionLot
+                {
+                    lotId = lot.lotId, player = lot.player, basePrice = lot.basePrice,
+                    currentBid = lot.currentBid, highestBidderFranchiseId = lot.highestBidderFranchiseId,
+                    status = lot.status, bidHistory = new List<AuctionBid>(lot.bidHistory)
+                });
+            foreach (AuctionBid bid in bidEvents)
+                snapshot.bidEvents.Add(new AuctionBid
+                {
+                    lotId = bid.lotId, franchiseId = bid.franchiseId,
+                    amount = bid.amount, isHuman = bid.isHuman
+                });
+            return snapshot;
+        }
+
+        /// <summary>Restores a checkpoint by replaying the ordered bid event stream through live rules.</summary>
+        public static AuctionRoomService RestoreSnapshot(AuctionRoomSnapshot snapshot)
+        {
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot.schemaVersion != 1)
+                throw new InvalidOperationException("Auction save uses an unsupported schema version.");
+            if (snapshot.franchises == null || snapshot.squads == null ||
+                snapshot.openLots == null || snapshot.bidEvents == null)
+                throw new InvalidOperationException("Auction save is incomplete.");
+
+            var squads = new Dictionary<string, List<PlayerRecord>>(StringComparer.Ordinal);
+            foreach (AuctionSquadSnapshot squad in snapshot.squads)
+            {
+                if (squad == null || string.IsNullOrWhiteSpace(squad.franchiseId) ||
+                    squads.ContainsKey(squad.franchiseId) || squad.players == null)
+                    throw new InvalidOperationException("Auction save contains an invalid squad checkpoint.");
+                squads.Add(squad.franchiseId, new List<PlayerRecord>(squad.players));
+            }
+
+            var room = new AuctionRoomService(snapshot.franchises, squads);
+            var expected = new Dictionary<string, AuctionLot>(StringComparer.Ordinal);
+            foreach (AuctionLot savedLot in snapshot.openLots)
+            {
+                if (savedLot == null || string.IsNullOrWhiteSpace(savedLot.lotId) ||
+                    savedLot.player == null || savedLot.status != AuctionLotStatus.Open)
+                    throw new InvalidOperationException("Auction save contains an invalid open lot.");
+                expected.Add(savedLot.lotId, savedLot);
+                room.OpenLot(savedLot.lotId, savedLot.player, savedLot.basePrice);
+            }
+
+            foreach (AuctionBid bid in snapshot.bidEvents)
+            {
+                if (bid == null || string.IsNullOrWhiteSpace(bid.lotId))
+                    throw new InvalidOperationException("Auction save contains an invalid bid event.");
+                AuctionLot lot;
+                if (!room.openLotsById.TryGetValue(bid.lotId, out lot))
+                    throw new InvalidOperationException("Auction bid references a lot that is not open.");
+                AuctionBidResult replayed = room.PlaceBid(lot, bid.franchiseId, bid.amount, bid.isHuman);
+                if (!replayed.accepted)
+                    throw new InvalidOperationException("Auction bid history cannot be restored: " + replayed.error);
+            }
+
+            foreach (KeyValuePair<string, AuctionLot> entry in expected)
+            {
+                AuctionLot restored = room.openLotsById[entry.Key];
+                AuctionLot saved = entry.Value;
+                if (restored.currentBid != saved.currentBid ||
+                    !string.Equals(restored.highestBidderFranchiseId ?? string.Empty,
+                        saved.highestBidderFranchiseId ?? string.Empty, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Auction checkpoint does not match its replayed bid history.");
+            }
+            return room;
         }
 
         public IReadOnlyList<PlayerRecord> GetSquad(string franchiseId)
@@ -197,7 +298,9 @@ namespace IPLLegends.Application
             if (!CanRosterAdd(franchiseId, lot.player)) return Reject("Bid would violate squad size or overseas eligibility.", lot);
             lot.currentBid = amount;
             lot.highestBidderFranchiseId = franchiseId;
-            lot.bidHistory.Add(new AuctionBid { franchiseId = franchiseId, amount = amount, isHuman = human });
+            var bid = new AuctionBid { lotId = lot.lotId, franchiseId = franchiseId, amount = amount, isHuman = human };
+            lot.bidHistory.Add(bid);
+            bidEvents.Add(bid);
             return new AuctionBidResult { accepted = true, nextMinimumBid = GetNextMinimumBid(lot), leadingFranchiseId = franchiseId };
         }
 
