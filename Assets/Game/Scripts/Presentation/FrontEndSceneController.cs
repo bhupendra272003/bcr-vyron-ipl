@@ -294,9 +294,18 @@ namespace IPLLegends.Presentation
         {
             CareerSave c = SelectedCareer();
             CareerSave latest = c == null ? null : saves.LoadCareer(c.careerId);
-            PlayingXIValidationResult xi = latest == null
-                ? new PlayingXIValidationResult()
-                : PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
+            if (latest == null)
+            {
+                message = "Select a valid franchise before continuing.";
+                return;
+            }
+            SquadCompositionResult squad = SquadCompositionPolicy.ValidateComplete(latest.squad);
+            if (!squad.IsValid)
+            {
+                message = "Complete a valid 18–25 player squad first: " + string.Join(" ", squad.Errors);
+                return;
+            }
+            PlayingXIValidationResult xi = PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
             if (xi.IsValid) SceneNavigator.Load(Setup);
             else message = "Save a valid Playing XI before continuing: " + string.Join(" ", xi.Errors);
         }
@@ -371,7 +380,7 @@ namespace IPLLegends.Presentation
             GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
             if (selectedGameMode == GameMode.DirectTournament)
             {
-                GUILayout.Label("10 original offline teams • 18 players per team • 14 Indian + 4 associate-nation players • automatic Playing XI", GUI.skin.box);
+                GUILayout.Label("10 franchises • 18–25 players per squad • maximum 8 overseas • at least 1 Associate player • user-managed Playing XI", GUI.skin.box);
                 if (GUILayout.Button("CREATE DIRECT TOURNAMENT", GUILayout.Height(54)))
                     CreateDirectTournament();
             }
@@ -403,10 +412,10 @@ namespace IPLLegends.Presentation
             if (c.gameMode == GameMode.DirectTournament)
             {
                 if (GUILayout.Button("OPEN PRE-SEASON TRADE WINDOW", GUILayout.Height(48))) showDirectTradeWindow = true;
-                GUILayout.Label("DIRECT TOURNAMENT — AUTO-MANAGED SQUAD", GUI.skin.box);
+                GUILayout.Label("DIRECT TOURNAMENT — SQUAD MANAGEMENT", GUI.skin.box);
                 GUILayout.Label("Players: " + (c.squad == null ? 0 : c.squad.Count) +
                     "  •  Playing XI: " + (c.playingXI == null || c.playingXI.playerIds == null ? 0 : c.playingXI.playerIds.Count) + "/11");
-                GUILayout.Label("Your selected team keeps its own squad. Review and set your Playing XI before continuing.");
+                GUILayout.Label("Manage your selected franchise squad here. Keep 18–25 contracted players, no more than 8 overseas (including Associate players), and at least 1 Associate player. Set your Playing XI before continuing.");
                 GUILayout.Label("SELECT YOUR TEAM", GUI.skin.box);
                 foreach (CareerSave team in careers)
                 {
@@ -423,6 +432,7 @@ namespace IPLLegends.Presentation
                         c = team;
                     }
                 }
+                RenderSquad(c);
                 RenderPlayingXI(c);
             }
             else
@@ -660,7 +670,7 @@ namespace IPLLegends.Presentation
                 GUILayout.Label(opponent == null
                     ? "No other valid team was found in this tournament save."
                     : "Opponent: " + opponent.franchise.branding.franchiseName);
-                GUILayout.Label("Teams and Playing XIs are managed automatically.");
+                GUILayout.Label("Each franchise maintains its own squad and Playing XI. The selected team must have a valid saved XI.");
             }
             else
             {
@@ -857,7 +867,7 @@ namespace IPLLegends.Presentation
                     }
                 }
             }
-            GUILayout.Label("Rules: 18–25 players per squad • maximum 8 overseas • nationality swaps allowed in either direction • Playing XI players cannot be traded.", FrontEndUiStyles.muted);
+            GUILayout.Label("Rules: 18–25 players per squad • maximum 8 overseas including Associates • at least 1 Associate player • XI players may be traded, but both affected teams must reselect their XI.", FrontEndUiStyles.muted);
             if (GUILayout.Button("CLOSE TRADE WINDOW & CONTINUE TO TEAM SELECTION", GUILayout.Height(52)))
             {
                 CloseTradeWindowForSeason(buyer);
