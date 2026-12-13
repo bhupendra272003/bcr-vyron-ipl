@@ -131,7 +131,7 @@ namespace IPLLegends.Tests
             for (int i = 0; i < players.Length; i++)
             {
                 PlayerRole role = i == 0 ? PlayerRole.WicketKeeperBatter :
-                    (i >= 8 ? PlayerRole.Bowler : PlayerRole.Batter);
+                    (i >= 6 ? PlayerRole.Bowler : PlayerRole.Batter);
                 players[i] = PlayerRecord.Create(career.careerName + " Player " + i,
                     "IND", "India", 24, role);
                 players[i].contract = PlayerContract.Create(career.franchise.franchiseId, 1000000, 1);
