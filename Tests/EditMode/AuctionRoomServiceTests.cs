@@ -164,6 +164,23 @@ namespace IPLLegends.Tests
             StringAssert.Contains("maximum", second.error);
         }
 
+        [Test]
+        public void PresentationQueriesReturnCommittedPurseAndSafeNextBid()
+        {
+            AuctionRoomService room = Room();
+            AuctionLot first = room.OpenLot("UI-1",
+                PlayerRecord.Create("UI first player", "IND", "India", 24, PlayerRole.Batter), 500000L);
+            AuctionLot second = room.OpenLot("UI-2",
+                PlayerRecord.Create("UI second player", "IND", "India", 25, PlayerRole.Bowler), 500000L);
+
+            Assert.AreEqual("A", room.GetFranchise("A").franchiseId);
+            Assert.AreEqual(10000000L, room.GetAvailablePurseForBid("A", first.lotId));
+            Assert.IsTrue(room.PlaceHumanBid(first, "A", 7000000L).accepted);
+            Assert.AreEqual(3000000L, room.GetAvailablePurseForBid("A", second.lotId));
+            Assert.AreEqual(500000L, room.GetNextMinimumBidForLot(second.lotId));
+            Assert.AreEqual(7500000L, room.GetNextMinimumBidForLot(first.lotId));
+        }
+
         private static AuctionRoomService Room()
         {
             FranchiseRecord a = Team("A", 10000000L);
