@@ -15,6 +15,7 @@ namespace IPLLegends.Presentation
         [SerializeField] private Color kitColor = new Color(0.12f, 0.28f, 0.62f);
         [SerializeField] private Color skinColor = new Color(0.62f, 0.43f, 0.31f);
         [SerializeField] private Color trimColor = new Color(0.94f, 0.82f, 0.30f);
+        [SerializeField] private Color secondaryKitColor = new Color(0.08f, 0.35f, 0.58f);
         [SerializeField, Min(0.01f)] private float scale = 1f;
         [SerializeField] private CricketPlayerRole role = CricketPlayerRole.Fielder;
         [SerializeField] private string franchiseId = "CSK";
@@ -41,6 +42,7 @@ namespace IPLLegends.Presentation
             role = playerRole;
             FranchiseKitStyleCatalog.KitPalette palette = FranchiseKitStyleCatalog.Get(franchiseId);
             kitColor = palette.Primary;
+            secondaryKitColor = palette.Secondary;
             trimColor = palette.Trim;
             BuildRig();
         }
@@ -58,12 +60,14 @@ namespace IPLLegends.Presentation
             Material pads = MakeMaterial("Batting Pads Blockout", new Color(0.88f, 0.87f, 0.79f));
             Material shoes = MakeMaterial("Player Shoes Blockout", new Color(0.08f, 0.09f, 0.11f));
             Material trim = MakeMaterial("Player Kit Trim", trimColor);
+            Material kitAccent = MakeMaterial("Player Kit Secondary Accent", secondaryKitColor);
             Material helmet = MakeMaterial("Player Helmet", Color.Lerp(kitColor, Color.black, 0.18f));
             Material glove = MakeMaterial("Player Gloves", new Color(0.92f, 0.90f, 0.82f));
 
             CreateCapsule("Torso", root.transform, new Vector3(0f, 1.18f, 0f), new Vector3(0.43f, 0.66f, 0.27f), kit);
             CreateSphere("Head", root.transform, new Vector3(0f, 1.88f, 0f), new Vector3(0.22f, 0.25f, 0.22f), skin);
-            CreateBox("Jersey_Chest_Trim", root.transform, new Vector3(0f, 1.36f, 0.246f), new Vector3(0.44f, 0.055f, 0.018f), trim);
+            CreateBox("Jersey_Chest_Trim", root.transform, new Vector3(0f, 1.36f, 0.246f), new Vector3(0.44f, 0.055f, 0.018f), kitAccent);
+            CreateBox("Jersey_Secondary_Piping", root.transform, new Vector3(0f, 1.05f, 0.139f), new Vector3(0.34f, 0.025f, 0.012f), kitAccent);
             CreateBox("Jersey_Waist_Trim", root.transform, new Vector3(0f, 0.91f, 0.19f), new Vector3(0.34f, 0.045f, 0.02f), trim);
             CreateCapsule("Neck", root.transform, new Vector3(0f, 1.68f, 0f), new Vector3(0.11f, 0.13f, 0.11f), skin);
 
