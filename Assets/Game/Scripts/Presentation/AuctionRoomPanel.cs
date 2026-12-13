@@ -184,14 +184,17 @@ namespace IPLLegends.Presentation
                 return;
             }
 
-            statusMessage = lot.status == AuctionLotStatus.Sold
+            string outcome = lot.status == AuctionLotStatus.Sold
                 ? "SOLD to " + lot.highestBidderFranchiseId + " for " + Money(lot.currentBid)
                 : "UNSOLD. The lot can be listed again.";
             AuctionLot next = room.GetOpenLots().FirstOrDefault();
             selectedLotId = next == null ? null : next.lotId;
             bidAmountText = next == null ? string.Empty :
                 room.GetNextMinimumBidForLot(next.lotId).ToString(CultureInfo.InvariantCulture);
-            SaveNow();
+            if (autosave.TrySaveNow())
+                statusMessage = outcome + " Auction saved.";
+            else
+                statusMessage = outcome + " SAVE FAILED — " + autosave.LastSaveError;
         }
 
         private void SaveNow()
