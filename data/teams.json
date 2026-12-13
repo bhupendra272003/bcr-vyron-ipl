@@ -24,7 +24,10 @@
         "Shivam Dube",
         "Shreyas Gopal",
         "Urvil Patel"
-      ]
+      ],
+      "color": "#F5C542",
+      "secondaryHome": "M. A. Chidambaram Stadium · Tirunelveli",
+      "kit": "Classic yellow"
     },
     {
       "id": "DC",
@@ -48,7 +51,10 @@
         "Tristan Stubbs",
         "Vipraj Nigam",
         "Zeeshan Ansari"
-      ]
+      ],
+      "color": "#2566B1",
+      "secondaryHome": "Arun Jaitley Stadium · Dharamshala",
+      "kit": "Official franchise-inspired colours"
     },
     {
       "id": "GT",
@@ -78,7 +84,10 @@
         "Shubman Gill",
         "Tom Banton",
         "Washington Sundar"
-      ]
+      ],
+      "color": "#0D6E9C",
+      "secondaryHome": "Narendra Modi Stadium · Jaipur",
+      "kit": "Official franchise-inspired colours"
     },
     {
       "id": "KKR",
@@ -103,7 +112,10 @@
         "Tim Seifert",
         "Vaibhav Arora",
         "Varun Chakaravarthy"
-      ]
+      ],
+      "color": "#6A3D91",
+      "secondaryHome": "Eden Gardens · Raipur",
+      "kit": "Official franchise-inspired colours"
     },
     {
       "id": "AG",
@@ -129,7 +141,10 @@
         "Prince Yadav",
         "Sam Curran",
         "Shahbaz Ahmed"
-      ]
+      ],
+      "color": "#148D83",
+      "secondaryHome": "Barsapara Stadium · Jorhat",
+      "kit": "Premium teal and navy"
     },
     {
       "id": "MI",
@@ -153,7 +168,10 @@
         "Suryakumar Yadav",
         "Tilak Varma",
         "Will Jacks"
-      ]
+      ],
+      "color": "#1F5AA6",
+      "secondaryHome": "Wankhede Stadium · Pune",
+      "kit": "Official franchise-inspired colours"
     },
     {
       "id": "PBKS",
@@ -180,7 +198,10 @@
         "Xavier Bartlett",
         "Yash Thakur",
         "Yuzvendra Chahal"
-      ]
+      ],
+      "color": "#D71920",
+      "secondaryHome": "New Chandigarh · Dharamshala",
+      "kit": "Official franchise-inspired colours"
     },
     {
       "id": "RR",
@@ -207,7 +228,10 @@
         "Vaibhav Sooryavanshi",
         "Yash Raj Punja",
         "Yashasvi Jaiswal"
-      ]
+      ],
+      "color": "#B99A48",
+      "secondaryHome": "BCR Cricket Stadium · Jaipur",
+      "kit": "Royal black, gold and silver"
     },
     {
       "id": "RCB",
@@ -235,7 +259,10 @@
         "Vicky Ostwal",
         "Virat Kohli",
         "Yash Dayal"
-      ]
+      ],
+      "color": "#C8102E",
+      "secondaryHome": "M. Chinnaswamy Stadium · Raipur",
+      "kit": "Official franchise-inspired colours"
     },
     {
       "id": "SRH",
@@ -261,7 +288,10 @@
         "Shivang Kumar",
         "Smaran Ravichandran",
         "T Natarajan"
-      ]
+      ],
+      "color": "#F26522",
+      "secondaryHome": "Rajiv Gandhi Stadium · Visakhapatnam",
+      "kit": "Official franchise-inspired colours"
     }
   ]
 }
