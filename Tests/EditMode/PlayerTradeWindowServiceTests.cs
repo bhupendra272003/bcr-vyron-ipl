@@ -66,6 +66,22 @@ namespace IPLLegends.Tests
             Assert.IsFalse(PlayerTradeWindowService.TryTrade(buyer, seller, reserve.playerId, 1000000, true, out error));
         }
 
+
+        [Test]
+        public void GrantsBonusWhenSquadReachesTwentyFiveAfterWindowWasOpened()
+        {
+            Assert.AreEqual(0L, PlayerTradeWindowService.PrepareTradeWindow(buyer));
+            for (int i = 0; i < 7; i++)
+                AddPlayer(buyer, i < 4 ? "IND" : "AUS", i < 4 ? "India" : "Australia");
+            Assert.AreEqual(20000000L, PlayerTradeWindowService.PrepareTradeWindow(buyer));
+            buyer.franchise.finance.tradeWindowBonusRemaining = 0L;
+            Assert.AreEqual(0L, PlayerTradeWindowService.PrepareTradeWindow(buyer),
+                "A spent allowance must not be granted again in the same season.");
+            buyer.seasonId = "DIRECT-NEXT-SEASON";
+            Assert.AreEqual(20000000L, PlayerTradeWindowService.PrepareTradeWindow(buyer),
+                "A new season gets a fresh allowance when the squad has 25 players.");
+        }
+
         private static CareerSave CreateCareer(string id, string name)
         {
             var branding = new FranchiseBranding { franchiseName = name, shortName = id, city = "Udaipur",
