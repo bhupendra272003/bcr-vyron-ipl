@@ -1,0 +1,2 @@
+using BCR.IPL.Data;using BCR.IPL.Core;
+namespace BCR.IPL.Match3D{public static class LiveMatchContext{public static TeamData Home,Away;public static SeasonSettings Settings;public static MatchResult LastResult;public static bool IsPractice,IsQuickMatch;public static void Clear(){Home=null;Away=null;Settings=null;LastResult=null;IsPractice=false;IsQuickMatch=false;}}}
