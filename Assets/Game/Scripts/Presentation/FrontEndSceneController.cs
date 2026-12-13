@@ -131,7 +131,15 @@ namespace IPLLegends.Presentation
             {
                 scroll = Vector2.zero;
                 lastRenderedPage = page;
+                // Never carry a registration overlay across careers or game modes.
+                if (page != Teams) showPlayerRegistration = false;
             }
+
+            // Direct Tournament is roster-complete by design. A stale UI flag must
+            // never expose the manual registration form in this mode.
+            CareerSave pageCareer = page == Teams ? SelectedCareer() : null;
+            if (pageCareer != null && pageCareer.gameMode == GameMode.DirectTournament)
+                showPlayerRegistration = false;
 
             // Fixed brand header; only the content region scrolls.
             Rect header = new Rect(frame.x, frame.y, frame.width, 104f);
@@ -583,14 +591,9 @@ namespace IPLLegends.Presentation
             GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
             if (home.gameMode == GameMode.DirectTournament)
             {
-                CareerSave autoOpponent = careers.Find(candidate => candidate != null &&
-                    candidate.gameMode == GameMode.DirectTournament &&
-                    candidate.careerId != home.careerId &&
-                    candidate.franchise != null &&
-                    candidate.franchise.franchiseId != home.franchise.franchiseId &&
-                    string.Equals(candidate.seasonId, home.seasonId, StringComparison.Ordinal) &&
-                    PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI).IsValid);
-                opponentCareerId = autoOpponent == null ? "" : autoOpponent.careerId;
+                // Use the first scheduled league fixture for this team. Choosing an
+                // arbitrary saved team can skip the season schedule and desync standings.
+                opponentCareerId = FindScheduledTournamentOpponent(home);
             }
             GUILayout.Label("INNINGS FORMAT");
             GUILayout.BeginHorizontal(); Format(5); Format(10); Format(20); GUILayout.EndHorizontal();
@@ -678,6 +681,40 @@ namespace IPLLegends.Presentation
         }
         private void Format(int value) { if(GUILayout.Button((selectedOvers==value?"✓ ":"")+value+" OVERS",GUILayout.Height(46))) selectedOvers=value; }
         private static string Field(string label,string value) { GUILayout.Label(label); return GUILayout.TextField(value??"",GUILayout.Height(34)); }
+        private string FindScheduledTournamentOpponent(CareerSave home)
+        {
+            if (home == null || home.tournament == null || home.franchise == null)
+                return string.Empty;
+            try
+            {
+                TournamentService tournament = TournamentService.FromSnapshot(home.tournament);
+                foreach (TournamentFixture fixture in tournament.Fixtures)
+                {
+                    if (fixture == null || fixture.stage != TournamentFixtureStage.League ||
+                        fixture.status != TournamentFixtureStatus.Scheduled)
+                        continue;
+                    string opponentId = fixture.homeTeamId == home.franchise.franchiseId
+                        ? fixture.awayTeamId
+                        : fixture.awayTeamId == home.franchise.franchiseId
+                            ? fixture.homeTeamId : string.Empty;
+                    if (string.IsNullOrWhiteSpace(opponentId)) continue;
+                    CareerSave opponent = careers.Find(candidate => candidate != null &&
+                        candidate.gameMode == GameMode.DirectTournament &&
+                        candidate.franchise != null &&
+                        candidate.franchise.franchiseId == opponentId &&
+                        string.Equals(candidate.seasonId, home.seasonId, StringComparison.Ordinal));
+                    if (opponent != null &&
+                        PlayingXISelectionPolicy.Validate(opponent, opponent.playingXI).IsValid)
+                        return opponent.careerId;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex, this);
+            }
+            return string.Empty;
+        }
+
         private void CreateDirectTournament()
         {
             try
