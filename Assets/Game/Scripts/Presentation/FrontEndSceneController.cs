@@ -104,7 +104,13 @@ namespace IPLLegends.Presentation
             activeCareer = LoadSelectedCareer();
         }
         private bool showPlayerRegistration;
+        private bool showAuctionSetup;
         private bool showDirectTradeWindow;
+        private string auctionOpponentName = "AI Rivals";
+        private string auctionOpponentShortName = "RIVAL";
+        private string auctionOpponentCity = "Rival City";
+        private string auctionOpponentGroundId = "rival-home-ground";
+        private string auctionOpponentGroundName = "Rival Arena";
         private string tradePartnerCareerId = "";
         private string tradePlayerId = "";
         private string tradeOwnPlayerId = "";
@@ -129,6 +135,12 @@ namespace IPLLegends.Presentation
                 message = "";
                 return;
             }
+            if (page == Teams && showAuctionSetup)
+            {
+                showAuctionSetup = false;
+                message = "";
+                return;
+            }
             if (page == Teams) SceneNavigator.Load(Hub);
             else if (page == Setup) SceneNavigator.Load(Teams);
             else if (page == Hub) SceneNavigator.Load("IPLLegends_MainMenu");
@@ -150,7 +162,11 @@ namespace IPLLegends.Presentation
                 scroll = Vector2.zero;
                 lastRenderedPage = page;
                 // Never carry a registration overlay across careers or game modes.
-                if (page != Teams) showPlayerRegistration = false;
+                if (page != Teams)
+                {
+                    showPlayerRegistration = false;
+                    showAuctionSetup = false;
+                }
             }
 
             // Direct Tournament is roster-complete by design. A stale UI flag must
@@ -607,10 +623,35 @@ namespace IPLLegends.Presentation
         private void RenderSquad(CareerSave career)
         {
             GUILayout.Space(10); GUILayout.Label("CAREER SQUAD  ("+(career.squad==null?0:career.squad.Count)+"/25)",GUI.skin.box);
-            if (career.gameMode == GameMode.FranchiseAuction && career.auction != null)
+            if (career.gameMode == GameMode.FranchiseAuction)
             {
-                if (GUILayout.Button("RESUME SAVED PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
-                    ResumeSavedAuction(career);
+                if (career.auction != null)
+                {
+                    if (GUILayout.Button("RESUME SAVED PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                        ResumeSavedAuction(career);
+                }
+                else if (GUILayout.Button("SET UP NEW PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                {
+                    showAuctionSetup = !showAuctionSetup;
+                    message = "";
+                }
+
+                if (showAuctionSetup)
+                {
+                    GUILayout.BeginVertical(GUI.skin.box);
+                    GUILayout.Label("NEW OFFLINE AUCTION — AI OPPONENT", FrontEndUiStyles.sectionTitle);
+                    GUILayout.Label("Create a custom AI franchise. This is a game-created opponent, not a real IPL franchise.");
+                    auctionOpponentName = Field("Opponent franchise name", auctionOpponentName);
+                    auctionOpponentShortName = Field("Short name (max 5)", auctionOpponentShortName);
+                    auctionOpponentCity = Field("Opponent city", auctionOpponentCity);
+                    auctionOpponentGroundId = Field("Ground ID", auctionOpponentGroundId);
+                    auctionOpponentGroundName = Field("Ground name", auctionOpponentGroundName);
+                    if (GUILayout.Button("CREATE AUCTION & OPEN ROOM", FrontEndUiStyles.primaryButton, GUILayout.Height(48f)))
+                        StartNewAuction(career);
+                    if (GUILayout.Button("CANCEL", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
+                        showAuctionSetup = false;
+                    GUILayout.EndVertical();
+                }
             }
             List<PlayerRecord> squad=squads.GetSquad(career.careerId);
             if(squad.Count==0) GUILayout.Label("No players registered. Add players using verified roster information; entries are stored locally.");
@@ -629,6 +670,42 @@ namespace IPLLegends.Presentation
             { showPlayerRegistration = true; message = ""; }
             GUILayout.EndVertical();
         }
+        private void StartNewAuction(CareerSave career)
+        {
+            try
+            {
+                CareerSave latest = saves.LoadCareer(career.careerId);
+                if (latest == null || latest.franchise == null)
+                    throw new InvalidOperationException("The selected franchise career could not be loaded.");
+
+                var opponent = new FranchiseBranding
+                {
+                    franchiseName = auctionOpponentName,
+                    shortName = auctionOpponentShortName,
+                    city = auctionOpponentCity,
+                    homeGroundId = auctionOpponentGroundId,
+                    homeGroundName = auctionOpponentGroundName,
+                    homeGroundCity = auctionOpponentCity
+                };
+                AuctionRoomService room = AuctionRoomSetupService.CreateRoom(latest,
+                    new List<FranchiseBranding> { opponent });
+                var autosave = new AuctionCareerAutosaveBridge(saves, latest, room);
+                auctionPanel.Initialize(room, autosave, latest.franchise.franchiseId);
+                if (!autosave.TrySaveNow())
+                    throw new InvalidOperationException("The new auction could not be saved: " + autosave.LastSaveError);
+
+                activeCareer = saves.LoadCareer(latest.careerId);
+                showAuctionSetup = false;
+                auctionPanel.Show();
+                message = "New auction created with one custom AI opponent. Add verified player lots to begin bidding.";
+            }
+            catch (Exception ex)
+            {
+                message = "Could not create auction: " + ex.Message;
+                Debug.LogException(ex, this);
+            }
+        }
+
         private void ResumeSavedAuction(CareerSave career)
         {
             try
