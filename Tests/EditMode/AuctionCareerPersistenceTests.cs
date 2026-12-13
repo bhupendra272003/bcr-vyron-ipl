@@ -89,11 +89,8 @@ namespace IPLLegends.Tests
             Assert.IsTrue(room.PlaceHumanBid(lot, career.franchise.franchiseId, 500000L).accepted);
             career.auction = room.ExportSnapshot();
             career.auction.bidEvents[0].lotId = "MISSING-LOT";
-            var autosave = new AuctionCareerAutosaveBridge(saves, career, room);
 
-            Assert.IsFalse(autosave.TrySaveNow());
-            Assert.IsFalse(autosave.LastSaveSucceeded);
-            StringAssert.Contains("not open", autosave.LastSaveError);
+            Assert.Throws<InvalidOperationException>(() => saves.SaveCareer(career));
         }
 
         private static AuctionLot FindLot(AuctionRoomService room, string lotId)
