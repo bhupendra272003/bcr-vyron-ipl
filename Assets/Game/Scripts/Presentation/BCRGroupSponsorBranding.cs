@@ -50,8 +50,8 @@ namespace IPLLegends.Presentation
                 case "DC": return "JSW - GMR";
                 case "GT": return "CVC CAPITAL";
                 case "AG": return "ADANI GROUP";
-                case "PBKS": return "PBKS OWNERS";
-                case "KKR": return "KNIGHT RIDERS";
+                case "PBKS": return "PUNJAB KINGS OWNERSHIP";
+                case "KKR": return "KNIGHT RIDERS SPORTS";
                 default: return string.Empty;
             }
         }
@@ -68,8 +68,8 @@ namespace IPLLegends.Presentation
                 case "DC": return "OwnerLogo_DC";
                 case "GT": return "OwnerLogo_GT";
                 case "AG": return "OwnerLogo_AG";
-                case "PBKS": return "OwnerLogo_PBKS";
-                case "KKR": return "OwnerLogo_KKR";
+                case "PBKS": return string.Empty;
+                case "KKR": return string.Empty;
                 default: return string.Empty;
             }
         }
