@@ -406,7 +406,7 @@ namespace IPLLegends.Presentation
                 GUILayout.Label("DIRECT TOURNAMENT — AUTO-MANAGED SQUAD", GUI.skin.box);
                 GUILayout.Label("Players: " + (c.squad == null ? 0 : c.squad.Count) +
                     "  •  Playing XI: " + (c.playingXI == null || c.playingXI.playerIds == null ? 0 : c.playingXI.playerIds.Count) + "/11");
-                GUILayout.Label("No registration or manual Playing XI setup is required.");
+                GUILayout.Label("Your selected team keeps its own squad. Review and set your Playing XI before continuing.");
                 GUILayout.Label("SELECT YOUR TEAM", GUI.skin.box);
                 foreach (CareerSave team in careers)
                 {
@@ -423,6 +423,7 @@ namespace IPLLegends.Presentation
                         c = team;
                     }
                 }
+                RenderPlayingXI(c);
             }
             else
             {
