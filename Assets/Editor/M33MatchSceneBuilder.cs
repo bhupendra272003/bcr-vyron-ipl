@@ -889,8 +889,8 @@ namespace IPLLegends.EditorTools
             StadiumPresentationController controller =
                 parent.GetComponent<StadiumPresentationController>();
             if (controller == null) controller = parent.gameObject.AddComponent<StadiumPresentationController>();
-            if (!controller.Configure("sawai-mansingh"))
-                throw new System.InvalidOperationException("M125 could not build the default Jaipur home venue.");
+            if (!controller.ConfigureForFranchise("RR"))
+                throw new System.InvalidOperationException("M125 could not build the Rajputana Royals primary home venue (Udaipur).");
         }
 
 
