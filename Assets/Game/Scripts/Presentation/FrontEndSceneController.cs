@@ -145,6 +145,8 @@ namespace IPLLegends.Presentation
         private static Texture2D panelTexture, buttonTexture, buttonHoverTexture, fieldTexture, accentTexture;
         private void OnGUI()
         {
+            // The auction panel owns the full interaction surface while active.
+            if (auctionPanel != null && auctionPanel.IsVisible) return;
             ApplyVisualTheme();
             Rect safe = Screen.safeArea;
             float left = safe.xMin + 12f;
