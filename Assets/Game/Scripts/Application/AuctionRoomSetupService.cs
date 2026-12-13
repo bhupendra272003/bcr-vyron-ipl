@@ -13,6 +13,8 @@ namespace IPLLegends.Application
     /// </summary>
     public static class AuctionRoomSetupService
     {
+        public const int MaximumFranchises = 10;
+
         public static AuctionRoomService CreateRoom(CareerSave ownerCareer,
             IList<FranchiseBranding> opponentBrandings)
         {
@@ -31,6 +33,8 @@ namespace IPLLegends.Application
                 throw new InvalidOperationException("The selected franchise has an invalid or exhausted auction budget.");
             if (opponentBrandings == null || opponentBrandings.Count < 1)
                 throw new ArgumentException("Add at least one AI opponent franchise before starting the auction.", nameof(opponentBrandings));
+            if (opponentBrandings.Count > MaximumFranchises - 1)
+                throw new ArgumentException("An auction can contain at most " + MaximumFranchises + " franchises.", nameof(opponentBrandings));
 
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
