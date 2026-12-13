@@ -76,6 +76,7 @@ namespace IPLLegends.Presentation
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
+        private AuctionRoomPanel auctionPanel;
         private readonly List<string> selectedXiIds = new List<string>();
         private string xiCareerId = "";
         private string captainId = "", wicketKeeperId = "", openingStrikerId = "", openingNonStrikerId = "", openingBowlerId = "";
@@ -97,6 +98,8 @@ namespace IPLLegends.Presentation
                 Debug.LogError("Official BCRGroupLogo resource is missing from the front-end.", this);
             squads = new CareerSquadService(saves);
             playingXI = new PlayingXISelectionService(saves);
+            auctionPanel = GetComponent<AuctionRoomPanel>();
+            if (auctionPanel == null) auctionPanel = gameObject.AddComponent<AuctionRoomPanel>();
             Refresh();
             activeCareer = LoadSelectedCareer();
         }
@@ -113,6 +116,12 @@ namespace IPLLegends.Presentation
         private void Update()
         {
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (auctionPanel != null && auctionPanel.IsVisible)
+            {
+                auctionPanel.Hide();
+                message = "Returned to career management.";
+                return;
+            }
             string page = SceneManager.GetActiveScene().name;
             if (page == Teams && showPlayerRegistration)
             {
@@ -598,6 +607,11 @@ namespace IPLLegends.Presentation
         private void RenderSquad(CareerSave career)
         {
             GUILayout.Space(10); GUILayout.Label("CAREER SQUAD  ("+(career.squad==null?0:career.squad.Count)+"/25)",GUI.skin.box);
+            if (career.gameMode == GameMode.FranchiseAuction && career.auction != null)
+            {
+                if (GUILayout.Button("RESUME SAVED PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                    ResumeSavedAuction(career);
+            }
             List<PlayerRecord> squad=squads.GetSquad(career.careerId);
             if(squad.Count==0) GUILayout.Label("No players registered. Add players using verified roster information; entries are stored locally.");
             foreach(PlayerRecord player in squad)
@@ -615,6 +629,30 @@ namespace IPLLegends.Presentation
             { showPlayerRegistration = true; message = ""; }
             GUILayout.EndVertical();
         }
+        private void ResumeSavedAuction(CareerSave career)
+        {
+            try
+            {
+                CareerSave latest = saves.LoadCareer(career.careerId);
+                if (latest == null || latest.auction == null)
+                {
+                    message = "No resumable auction checkpoint exists for this career.";
+                    return;
+                }
+                AuctionRoomService room = AuctionCareerAutosaveBridge.RestoreRoom(latest);
+                var autosave = new AuctionCareerAutosaveBridge(saves, latest, room);
+                auctionPanel.Initialize(room, autosave, latest.franchise.franchiseId);
+                activeCareer = latest;
+                auctionPanel.Show();
+                message = "Auction restored. Open lots and bids are ready.";
+            }
+            catch (Exception ex)
+            {
+                message = "Could not resume auction: " + ex.Message;
+                Debug.LogException(ex, this);
+            }
+        }
+
         private void AddPlayer(CareerSave career)
         {
             if (career == null)
