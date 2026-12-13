@@ -99,6 +99,10 @@ namespace IPLLegends.Presentation
             activeCareer = LoadSelectedCareer();
         }
         private bool showPlayerRegistration;
+        private bool showDirectTradeWindow;
+        private string tradePartnerCareerId = "";
+        private string tradePlayerId = "";
+        private string tradeFeeText = "1000000";
         private string lastRenderedPage = "";
         private static bool themeReady;
 
@@ -162,6 +166,7 @@ namespace IPLLegends.Presentation
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
             else if (page == Teams && showPlayerRegistration) PlayerRegistrationScreen();
+            else if (page == Teams && showDirectTradeWindow) DirectTournamentTradeWindow();
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
             else StadiumPreview();
@@ -363,7 +368,7 @@ namespace IPLLegends.Presentation
             GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
             if (selectedGameMode == GameMode.DirectTournament)
             {
-                GUILayout.Label("10 fictional offline teams • 15 players per team • automatic Playing XI", GUI.skin.box);
+                GUILayout.Label("10 original offline teams • 18 players per team • 14 Indian + 4 associate-nation players • automatic Playing XI", GUI.skin.box);
                 if (GUILayout.Button("CREATE DIRECT TOURNAMENT", GUILayout.Height(54)))
                     CreateDirectTournament();
             }
@@ -394,6 +399,7 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Career: "+c.careerName);
             if (c.gameMode == GameMode.DirectTournament)
             {
+                if (GUILayout.Button("OPEN PRE-SEASON TRADE WINDOW", GUILayout.Height(48))) showDirectTradeWindow = true;
                 GUILayout.Label("DIRECT TOURNAMENT — AUTO-MANAGED SQUAD", GUI.skin.box);
                 GUILayout.Label("Players: " + (c.squad == null ? 0 : c.squad.Count) +
                     "  •  Playing XI: " + (c.playingXI == null || c.playingXI.playerIds == null ? 0 : c.playingXI.playerIds.Count) + "/11");
