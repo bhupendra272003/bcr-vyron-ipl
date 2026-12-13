@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 using IPLLegends.Core;
+using IPLLegends.Application;
 using IPLLegends.Franchise;
 using IPLLegends.Players;
 using IPLLegends.Rules;
@@ -12,7 +13,7 @@ namespace IPLLegends.Persistence
 {
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 6;
+        private const int CurrentSchemaVersion = 7;
         private readonly string directory;
         public CareerSaveService(string rootDirectory = null)
         {
@@ -194,6 +195,10 @@ namespace IPLLegends.Persistence
             career.careerRewardLedger = TournamentRewardLedger.FromSnapshot(career.careerRewardLedger).ExportSnapshot();
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
+            // Validate and canonicalize any in-progress auction by replaying its ordered bid log.
+            // Older career files have no auction field and migrate as an empty checkpoint.
+            if (career.auction != null)
+                career.auction = AuctionRoomService.RestoreSnapshot(career.auction).ExportSnapshot();
             career.squad = career.squad ?? new List<PlayerRecord>();
             // Unity JsonUtility can materialize an unconfigured nested reference as an empty
             // object when a null field is round-tripped. Treat only a truly untouched XI as
