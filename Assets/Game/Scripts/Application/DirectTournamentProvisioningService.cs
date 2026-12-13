@@ -106,6 +106,10 @@ namespace IPLLegends.Application
                 career.franchise.branding.homeGroundIds = new List<string> { career.franchise.branding.homeGroundId };
                 career.franchise.branding.homeGroundName = seed.Stadium;
                 career.franchise.branding.homeGroundCity = seed.City;
+                career.franchise.branding.homeGroundId = StadiumIdFor(seed.ShortName);
+                career.franchise.branding.homeGroundIds = new List<string> { career.franchise.branding.homeGroundId };
+                career.franchise.branding.homeGroundName = seed.Stadium;
+                career.franchise.branding.homeGroundCity = seed.City;
                 saves.SaveCareer(career);
                 result.Add(career);
             }
@@ -133,6 +137,24 @@ namespace IPLLegends.Application
                 }
             }
             return result;
+        }
+
+        private static string StadiumIdFor(string franchiseCode)
+        {
+            switch (franchiseCode)
+            {
+                case "RR": return "bcr-cricket-stadium";
+                case "MI": return "wankhede";
+                case "CSK": return "chepauk";
+                case "RCB": return "chinnaswamy";
+                case "SRH": return "rajiv-gandhi";
+                case "DC": return "arun-jaitley";
+                case "GT": return "narendra-modi";
+                case "AG": return "barsapara";
+                case "PBKS": return "mullanpur";
+                case "KKR": return "eden-gardens";
+                default: throw new ArgumentOutOfRangeException(nameof(franchiseCode), franchiseCode, "Unknown direct tournament franchise.");
+            }
         }
 
         private static string StadiumIdFor(string franchiseCode)
