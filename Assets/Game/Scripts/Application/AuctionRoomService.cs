@@ -50,6 +50,8 @@ namespace IPLLegends.Application
         private readonly List<FranchiseRecord> franchises;
         private readonly Dictionary<string, List<PlayerRecord>> squads;
         private readonly HashSet<string> soldPlayerIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> openLotPlayerIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, AuctionLot> openLotsById = new Dictionary<string, AuctionLot>(StringComparer.Ordinal);
 
         public AuctionRoomService(IList<FranchiseRecord> teams,
             IDictionary<string, List<PlayerRecord>> existingSquads)
@@ -57,6 +59,9 @@ namespace IPLLegends.Application
             if (teams == null || teams.Count < 2) throw new ArgumentException("At least two franchises are required.", nameof(teams));
             franchises = teams.Where(t => t != null && t.finance != null && !string.IsNullOrWhiteSpace(t.franchiseId)).ToList();
             if (franchises.Count != teams.Count) throw new ArgumentException("Every franchise needs an ID and finance record.", nameof(teams));
+            if (franchises.Select(t => t.franchiseId).Distinct(StringComparer.Ordinal).Count() != franchises.Count)
+                throw new ArgumentException("Franchise IDs must be unique.", nameof(teams));
+
             squads = new Dictionary<string, List<PlayerRecord>>(StringComparer.Ordinal);
             foreach (var team in franchises)
             {
@@ -64,7 +69,8 @@ namespace IPLLegends.Application
                 squads[team.franchiseId] = existingSquads != null && existingSquads.TryGetValue(team.franchiseId, out squad) && squad != null
                     ? new List<PlayerRecord>(squad) : new List<PlayerRecord>();
                 foreach (var player in squads[team.franchiseId])
-                    if (player != null && player.contract != null && player.contract.IsActive)
+                    if (player != null && player.contract != null && player.contract.IsActive &&
+                        !string.IsNullOrWhiteSpace(player.playerId))
                         soldPlayerIds.Add(player.playerId);
             }
         }
@@ -80,16 +86,24 @@ namespace IPLLegends.Application
         public AuctionLot OpenLot(string lotId, PlayerRecord player, long basePrice)
         {
             if (string.IsNullOrWhiteSpace(lotId)) throw new ArgumentException("Lot ID is required.", nameof(lotId));
+            string normalizedLotId = lotId.Trim();
+            if (openLotsById.ContainsKey(normalizedLotId))
+                throw new InvalidOperationException("An auction lot with this ID is already open.");
             if (player == null || string.IsNullOrWhiteSpace(player.playerId) || string.IsNullOrWhiteSpace(player.displayName))
                 throw new ArgumentException("A valid player is required.", nameof(player));
             if (!PlayerEligibilityPolicy.IsEligible(player.countryCode))
                 throw new InvalidOperationException("This player's nationality is not eligible.");
             if (basePrice <= 0) throw new ArgumentOutOfRangeException(nameof(basePrice));
-            if (soldPlayerIds.Contains(player.playerId) || (player.contract != null && player.contract.IsActive))
-                throw new InvalidOperationException("This player is already contracted or sold.");
+            if (soldPlayerIds.Contains(player.playerId) || openLotPlayerIds.Contains(player.playerId) ||
+                (player.contract != null && player.contract.IsActive))
+                throw new InvalidOperationException("This player is already contracted, sold, or listed in another open lot.");
+
             player.Normalize();
-            return new AuctionLot { lotId = lotId.Trim(), player = player, basePrice = basePrice,
+            var lot = new AuctionLot { lotId = normalizedLotId, player = player, basePrice = basePrice,
                 currentBid = 0L, status = AuctionLotStatus.Open, bidHistory = new List<AuctionBid>() };
+            openLotPlayerIds.Add(player.playerId);
+            openLotsById.Add(normalizedLotId, lot);
+            return lot;
         }
 
         public AuctionBidResult PlaceHumanBid(AuctionLot lot, string franchiseId, long amount)
@@ -106,7 +120,7 @@ namespace IPLLegends.Application
             {
                 if (team.franchiseId == humanFranchiseId) continue;
                 long valuation = GetAiMaximumValuation(lot.player, team, squads[team.franchiseId]);
-                long next = lot.currentBid == 0 ? lot.basePrice : lot.currentBid + MinimumBidIncrement;
+                long next = GetNextMinimumBid(lot);
                 if (valuation >= next && CanRosterAdd(team.franchiseId, lot.player))
                     results.Add(PlaceBid(lot, team.franchiseId, next, false));
             }
@@ -134,11 +148,16 @@ namespace IPLLegends.Application
         {
             error = null;
             ValidateOpenLot(lot);
+            if (soldPlayerIds.Contains(lot.player.playerId))
+                return Fail("This player has already been sold in this auction.", out error);
+
             if (lot.currentBid <= 0 || string.IsNullOrWhiteSpace(lot.highestBidderFranchiseId))
             {
                 lot.status = AuctionLotStatus.Unsold;
+                ReleaseOpenLot(lot);
                 return true;
             }
+
             FranchiseRecord winner = franchises.Find(t => t.franchiseId == lot.highestBidderFranchiseId);
             if (winner == null || !CanRosterAdd(winner.franchiseId, lot.player))
                 return Fail("Winning franchise no longer satisfies purse or squad eligibility.", out error);
@@ -147,6 +166,7 @@ namespace IPLLegends.Application
             squads[winner.franchiseId].Add(lot.player);
             soldPlayerIds.Add(lot.player.playerId);
             lot.status = AuctionLotStatus.Sold;
+            ReleaseOpenLot(lot);
             return true;
         }
 
@@ -168,14 +188,16 @@ namespace IPLLegends.Application
             FranchiseRecord team = franchises.Find(t => t.franchiseId == franchiseId);
             if (team == null) return Reject("Unknown bidding franchise.", lot);
             if (lot.highestBidderFranchiseId == franchiseId) return Reject("This franchise is already the highest bidder.", lot);
-            long minimum = lot.currentBid == 0 ? lot.basePrice : lot.currentBid + MinimumBidIncrement;
+            long minimum = GetNextMinimumBid(lot);
+            if (lot.currentBid > 0 && lot.currentBid > long.MaxValue - MinimumBidIncrement)
+                return Reject("The bid has reached the maximum supported amount.", lot);
             if (amount < minimum) return Reject("Bid must be at least the next minimum bid.", lot);
             if (amount > team.finance.playerPurse) return Reject("Bid exceeds the remaining purse.", lot);
             if (!CanRosterAdd(franchiseId, lot.player)) return Reject("Bid would violate squad size or overseas eligibility.", lot);
             lot.currentBid = amount;
             lot.highestBidderFranchiseId = franchiseId;
             lot.bidHistory.Add(new AuctionBid { franchiseId = franchiseId, amount = amount, isHuman = human });
-            return new AuctionBidResult { accepted = true, nextMinimumBid = amount + MinimumBidIncrement, leadingFranchiseId = franchiseId };
+            return new AuctionBidResult { accepted = true, nextMinimumBid = GetNextMinimumBid(lot), leadingFranchiseId = franchiseId };
         }
 
         private bool CanRosterAdd(string franchiseId, PlayerRecord player)
@@ -190,17 +212,32 @@ namespace IPLLegends.Application
             return overseas <= MaximumOverseasPlayers && after.All(p => p != null && PlayerEligibilityPolicy.IsEligible(p.countryCode));
         }
 
-        private static void ValidateOpenLot(AuctionLot lot)
+        private void ValidateOpenLot(AuctionLot lot)
         {
             if (lot == null || lot.player == null) throw new ArgumentNullException(nameof(lot));
-            if (lot.status != AuctionLotStatus.Open) throw new InvalidOperationException("Auction lot is not open.");
+            AuctionLot registered;
+            if (lot.status != AuctionLotStatus.Open || string.IsNullOrWhiteSpace(lot.lotId) ||
+                !openLotsById.TryGetValue(lot.lotId, out registered) || !ReferenceEquals(registered, lot))
+                throw new InvalidOperationException("Auction lot is not open in this auction room.");
+        }
+
+        private void ReleaseOpenLot(AuctionLot lot)
+        {
+            openLotsById.Remove(lot.lotId);
+            openLotPlayerIds.Remove(lot.player.playerId);
+        }
+
+        private static long GetNextMinimumBid(AuctionLot lot)
+        {
+            if (lot.currentBid == 0) return lot.basePrice;
+            return lot.currentBid > long.MaxValue - MinimumBidIncrement
+                ? long.MaxValue : lot.currentBid + MinimumBidIncrement;
         }
 
         private static AuctionBidResult Reject(string message, AuctionLot lot)
         {
             return new AuctionBidResult { accepted = false, error = message,
-                nextMinimumBid = lot.currentBid == 0 ? lot.basePrice : lot.currentBid + MinimumBidIncrement,
-                leadingFranchiseId = lot.highestBidderFranchiseId };
+                nextMinimumBid = GetNextMinimumBid(lot), leadingFranchiseId = lot.highestBidderFranchiseId };
         }
 
         private static bool Fail(string message, out string error) { error = message; return false; }
