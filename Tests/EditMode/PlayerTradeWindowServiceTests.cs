@@ -20,8 +20,9 @@ namespace IPLLegends.Tests
         {
             buyer = CreateCareer("BUY", "Buyer");
             seller = CreateCareer("SELL", "Seller");
-            for (int i = 0; i < 11; i++) AddPlayer(seller, "IND", "India");
+            for (int i = 0; i < 17; i++) AddPlayer(seller, "IND", "India");
             reserve = AddPlayer(seller, "NEP", "Nepal");
+            for (int i = 0; i < 18; i++) AddPlayer(buyer, i < 14 ? "IND" : "USA", i < 14 ? "India" : "United States");
             seller.playingXI = new PlayingXISelection();
             for (int i = 0; i < 11; i++) seller.playingXI.playerIds.Add(seller.squad[i].playerId);
             buyer.franchise.finance.playerPurse = 50000000;
@@ -38,6 +39,8 @@ namespace IPLLegends.Tests
             Assert.AreEqual(buyer.franchise.franchiseId, reserve.contract.franchiseId);
             Assert.AreEqual(47500000, buyer.franchise.finance.playerPurse);
             Assert.AreEqual(12500000, seller.franchise.finance.playerPurse);
+            Assert.AreEqual(19, buyer.squad.Count);
+            Assert.AreEqual(18, seller.squad.Count);
             Assert.AreEqual("NEP", reserve.countryCode);
         }
 
@@ -70,6 +73,19 @@ namespace IPLLegends.Tests
             var franchise = FranchiseService.CreateFranchise(branding, 1000000000L, 800000000L, 100000000L);
             CareerSave career = CareerSave.Create(name, GameMode.DirectTournament, "DIRECT-TEST-2026", franchise);
             return career;
+        }
+
+        [Test]
+        public void AllowsIndianForForeignReserveTradeButNeverAboveEightForeignPlayers()
+        {
+            string error;
+            PlayerRecord indianReserve = buyer.squad[17];
+            Assert.IsTrue(PlayerTradeWindowService.TryTrade(seller, buyer, indianReserve.playerId, 1000000, true, out error), error);
+            Assert.AreEqual(18, seller.squad.Count);
+            Assert.AreEqual(19, buyer.squad.Count);
+            Assert.IsTrue(SquadCompositionPolicy.ValidateComplete(seller.squad).IsValid);
+            Assert.IsTrue(SquadCompositionPolicy.ValidateComplete(buyer.squad).IsValid);
+            Assert.AreEqual(seller.franchise.franchiseId, indianReserve.contract.franchiseId);
         }
 
         private static PlayerRecord AddPlayer(CareerSave career, string code, string country)
