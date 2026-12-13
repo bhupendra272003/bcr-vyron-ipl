@@ -19,7 +19,9 @@ public sealed class FranchiseKitStyleCatalogTests
         var kit = FranchiseKitStyleCatalog.Get("AG");
         Assert.That(kit.Primary.r, Is.LessThan(0.1f));
         Assert.That(kit.Primary.g, Is.LessThan(0.15f));
-        Assert.That(kit.Secondary.r, Is.GreaterThan(0.8f));
+        Assert.That(kit.Secondary.g, Is.GreaterThan(0.2f));
+        Assert.That(kit.Secondary.g, Is.GreaterThan(kit.Secondary.r));
+        Assert.That(kit.Trim.r, Is.GreaterThan(0.8f));
     }
 
     [Test]
@@ -42,7 +44,9 @@ public sealed class FranchiseKitStyleCatalogTests
         foreach (string code in codes)
             Assert.IsNotEmpty(BCRGroupSponsorBranding.GetOwnerBrandLabel(code), code);
         Assert.AreEqual("C&R GROUP", BCRGroupSponsorBranding.GetOwnerBrandLabel("RR"));
-        Assert.AreEqual("ADANI", BCRGroupSponsorBranding.GetOwnerBrandLabel("AG"));
+        Assert.AreEqual("ADANI GROUP", BCRGroupSponsorBranding.GetOwnerBrandLabel("AG"));
+        Assert.AreEqual("OwnerLogo_CAndR", BCRGroupSponsorBranding.GetOwnerLogoResourceKey("RR"));
+        Assert.AreEqual("OwnerLogo_Adani", BCRGroupSponsorBranding.GetOwnerLogoResourceKey("AG"));
     }
 
     [Test]
