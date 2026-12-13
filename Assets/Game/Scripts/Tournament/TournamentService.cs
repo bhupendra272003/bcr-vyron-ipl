@@ -763,7 +763,9 @@ namespace IPLLegends.Tournament
                 qualifierOneWinner = source.qualifierOneWinner,
                 qualifierOneLoser = source.qualifierOneLoser,
                 eliminatorWinner = source.eliminatorWinner,
-                qualifierTwoWinner = source.qualifierTwoWinner
+                qualifierTwoWinner = source.qualifierTwoWinner,
+                semiFinalOneWinner = source.semiFinalOneWinner,
+                semiFinalTwoWinner = source.semiFinalTwoWinner
             };
             if (source.teamIds != null) copy.teamIds.AddRange(source.teamIds);
             if (source.standings != null) foreach (var row in source.standings) copy.standings.Add(Clone(row));
