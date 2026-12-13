@@ -46,6 +46,16 @@ namespace IPLLegends.Tests
    var p=l.GetLeaderboard(PerformanceCategory.MostFours)[0].performance;
    Assert.AreEqual(1,p.fours);Assert.AreEqual(1,p.sixes);Assert.AreEqual(2,p.ballsFaced);Assert.AreEqual(500f,p.StrikeRate,0.01f);
   }
+  [Test] public void DotBallAndMaidenLeaderboardsRankSeasonTotals()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("leaderboard-maiden");
+   for(int i=0;i<6;i++) l.RegisterDelivery(Ball("batter","bowler"),"home","away");
+   l.RegisterCompletedOver("leaderboard-maiden|I1|O1","bowler","away",6,0);
+   Assert.AreEqual("bowler",l.GetLeaderboard(PerformanceCategory.MostDotBalls)[0].performance.playerId);
+   Assert.AreEqual(6,l.GetLeaderboard(PerformanceCategory.MostDotBalls)[0].performance.dotBalls);
+   Assert.AreEqual("bowler",l.GetLeaderboard(PerformanceCategory.MostMaidens)[0].performance.playerId);
+   Assert.AreEqual(1,l.GetLeaderboard(PerformanceCategory.MostMaidens)[0].performance.maidens);
+  }
   [Test] public void FieldingCreditsGoToNamedFielder()
   {
    var l=new PlayerPerformanceLedger();l.BeginMatch("m1");
