@@ -7,6 +7,7 @@ on:
       - feature/m92-android-arm64-gated-build
       - feature/m133-tournament-prizes-trophy-cabinet
       - feature/m134-game-mode-selection
+      - feature/fresh-complete-rebuild
 
 permissions:
   contents: read
