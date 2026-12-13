@@ -87,6 +87,25 @@ namespace IPLLegends.Presentation
         }
     }
 
+    /// <summary>Pure Android/system-back routing policy for the front-end scene stack.</summary>
+    public static class FrontEndBackNavigationPolicy
+    {
+        /// <returns>Target scene, or null when the current screen should simply close.</returns>
+        public static string GetTarget(string currentScene, bool registrationScreenOpen)
+        {
+            if (currentScene == FrontEndSceneCatalog.TeamSelection && registrationScreenOpen)
+                return null;
+            switch (currentScene)
+            {
+                case FrontEndSceneCatalog.FranchiseHub: return FrontEndSceneCatalog.MainMenu;
+                case FrontEndSceneCatalog.TeamSelection: return FrontEndSceneCatalog.FranchiseHub;
+                case FrontEndSceneCatalog.MatchSetup: return FrontEndSceneCatalog.TeamSelection;
+                case FrontEndSceneCatalog.MatchBlockout: return FrontEndSceneCatalog.MatchSetup;
+                default: return null;
+            }
+        }
+    }
+
     /// <summary>Offline front-end navigation with explicit local player entry and career squad management.</summary>
     public sealed class FrontEndSceneController : MonoBehaviour
     {
@@ -138,11 +157,14 @@ namespace IPLLegends.Presentation
             // Android system Back / Escape must remain available even when the content is scrolled.
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
             string page = SceneManager.GetActiveScene().name;
-            if (page == Teams && showPlayerRegistration) showPlayerRegistration = false;
-            else if (page == Teams) SceneNavigator.Load(Hub);
-            else if (page == Setup) SceneNavigator.Load(Teams);
-            else if (page == Hub) SceneNavigator.Load("IPLLegends_MainMenu");
-            else if (page == Preview) SceneNavigator.Load(Setup);
+            if (page == Teams && showPlayerRegistration)
+            {
+                showPlayerRegistration = false;
+                return;
+            }
+            string target = FrontEndBackNavigationPolicy.GetTarget(page, showPlayerRegistration);
+            if (!string.IsNullOrEmpty(target))
+                SceneNavigator.Load(target);
         }
 
         private void OnGUI()
