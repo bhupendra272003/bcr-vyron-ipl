@@ -50,11 +50,11 @@ namespace IPLLegends.Tests
             Assert.IsTrue(room.PlaceHumanBid(first, ai.franchiseId, 1000000L).accepted);
             Assert.IsTrue(room.PlaceHumanBid(second, career.franchise.franchiseId, 1000000L).accepted);
 
-            career.auction = room.ExportSnapshot();
-            saves.SaveCareer(career);
+            var autosave = new AuctionCareerAutosaveBridge(saves, career, room);
+            Assert.IsTrue(autosave.TrySaveNow(), autosave.LastSaveError);
 
             CareerSave loaded = saves.LoadCareer(career.careerId);
-            AuctionRoomService restored = AuctionRoomService.RestoreSnapshot(loaded.auction);
+            AuctionRoomService restored = AuctionCareerAutosaveBridge.RestoreRoom(loaded);
             Assert.AreEqual(2, loaded.auction.openLots.Count);
             Assert.AreEqual(4, loaded.auction.bidEvents.Count);
             Assert.AreEqual(ai.franchiseId,
@@ -65,8 +65,8 @@ namespace IPLLegends.Tests
             AuctionLot restoredSecond = FindLot(restored, "LOT-002");
             string error;
             Assert.IsTrue(restored.CloseLot(restoredSecond, 2, out error), error);
-            loaded.auction = restored.ExportSnapshot();
-            saves.SaveCareer(loaded);
+            var resumedAutosave = new AuctionCareerAutosaveBridge(saves, loaded, restored);
+            Assert.IsTrue(resumedAutosave.TrySaveNow(), resumedAutosave.LastSaveError);
 
             CareerSave afterClose = saves.LoadCareer(career.careerId);
             Assert.AreEqual(799000000L, afterClose.franchise.finance.playerPurse);
@@ -89,8 +89,11 @@ namespace IPLLegends.Tests
             Assert.IsTrue(room.PlaceHumanBid(lot, career.franchise.franchiseId, 500000L).accepted);
             career.auction = room.ExportSnapshot();
             career.auction.bidEvents[0].lotId = "MISSING-LOT";
+            var autosave = new AuctionCareerAutosaveBridge(saves, career, room);
 
-            Assert.Throws<InvalidOperationException>(() => saves.SaveCareer(career));
+            Assert.IsFalse(autosave.TrySaveNow());
+            Assert.IsFalse(autosave.LastSaveSucceeded);
+            StringAssert.Contains("not open", autosave.LastSaveError);
         }
 
         private static AuctionLot FindLot(AuctionRoomService room, string lotId)
