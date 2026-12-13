@@ -248,7 +248,7 @@ namespace IPLLegends.Presentation
                 case "MI": return new Color(0.12f, 0.32f, 0.75f);
                 case "RCB": return new Color(0.72f, 0.12f, 0.16f);
                 case "KKR": return new Color(0.35f, 0.27f, 0.62f);
-                case "RR": return new Color(0.83f, 0.48f, 0.68f);
+                case "RR": return new Color(0.72f, 0.58f, 0.28f); // Antique gold for Rajputana Royals.
                 case "SRH": return new Color(0.92f, 0.34f, 0.12f);
                 case "DC": return new Color(0.15f, 0.35f, 0.78f);
                 case "GT": return new Color(0.20f, 0.25f, 0.38f);
