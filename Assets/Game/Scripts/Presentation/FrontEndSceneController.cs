@@ -8,6 +8,7 @@ using IPLLegends.Franchise;
 using IPLLegends.Persistence;
 using IPLLegends.Players;
 using IPLLegends.Rules;
+using IPLLegends.Tournament;
 namespace IPLLegends.Presentation
 {
     public static class FrontEndMatchSetupPolicy
