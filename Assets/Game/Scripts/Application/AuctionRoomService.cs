@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using IPLLegends.Franchise;
+using IPLLegends.Players;
+
+namespace IPLLegends.Application
+{
+    public enum AuctionLotStatus { Pending, Open, Sold, Unsold }
+
+    [Serializable]
+    public sealed class AuctionBid
+    {
+        public string franchiseId;
+        public long amount;
+        public bool isHuman;
+    }
+
+    [Serializable]
+    public sealed class AuctionLot
+    {
+        public string lotId;
+        public PlayerRecord player;
+        public long basePrice;
+        public long currentBid;
+        public string highestBidderFranchiseId;
+        public AuctionLotStatus status;
+        public List<AuctionBid> bidHistory = new List<AuctionBid>();
+    }
+
+    public sealed class AuctionBidResult
+    {
+        public bool accepted;
+        public string error;
+        public long nextMinimumBid;
+        public string leadingFranchiseId;
+    }
+
+    /// <summary>
+    /// Deterministic offline auction-room rules and AI bidding. UI supplies lots and human bids;
+    /// this service owns bid validation, AI valuation, purse limits and contract finalization.
+    /// </summary>
+    public sealed class AuctionRoomService
+    {
+        public const long MinimumBidIncrement = 500000L;
+        public const int MaximumSquadSize = 25;
+        public const int MinimumSquadSize = 18;
+        public const int MaximumOverseasPlayers = 8;
+
+        private readonly List<FranchiseRecord> franchises;
+        private readonly Dictionary<string, List<PlayerRecord>> squads;
+        private readonly HashSet<string> soldPlayerIds = new HashSet<string>(StringComparer.Ordinal);
+
+        public AuctionRoomService(IList<FranchiseRecord> teams,
+            IDictionary<string, List<PlayerRecord>> existingSquads)
+        {
+            if (teams == null || teams.Count < 2) throw new ArgumentException("At least two franchises are required.", nameof(teams));
+            franchises = teams.Where(t => t != null && t.finance != null && !string.IsNullOrWhiteSpace(t.franchiseId)).ToList();
+            if (franchises.Count != teams.Count) throw new ArgumentException("Every franchise needs an ID and finance record.", nameof(teams));
+            squads = new Dictionary<string, List<PlayerRecord>>(StringComparer.Ordinal);
+            foreach (var team in franchises)
+            {
+                List<PlayerRecord> squad;
+                squads[team.franchiseId] = existingSquads != null && existingSquads.TryGetValue(team.franchiseId, out squad) && squad != null
+                    ? new List<PlayerRecord>(squad) : new List<PlayerRecord>();
+                foreach (var player in squads[team.franchiseId])
+                    if (player != null && player.contract != null && player.contract.IsActive)
+                        soldPlayerIds.Add(player.playerId);
+            }
+        }
+
+        public IReadOnlyList<PlayerRecord> GetSquad(string franchiseId)
+        {
+            List<PlayerRecord> squad;
+            if (!squads.TryGetValue(franchiseId ?? string.Empty, out squad))
+                throw new ArgumentException("Unknown franchise.", nameof(franchiseId));
+            return squad.AsReadOnly();
+        }
+
+        public AuctionLot OpenLot(string lotId, PlayerRecord player, long basePrice)
+        {
+            if (string.IsNullOrWhiteSpace(lotId)) throw new ArgumentException("Lot ID is required.", nameof(lotId));
+            if (player == null || string.IsNullOrWhiteSpace(player.playerId) || string.IsNullOrWhiteSpace(player.displayName))
+                throw new ArgumentException("A valid player is required.", nameof(player));
+            if (!PlayerEligibilityPolicy.IsEligible(player.countryCode))
+                throw new InvalidOperationException("This player's nationality is not eligible.");
+            if (basePrice <= 0) throw new ArgumentOutOfRangeException(nameof(basePrice));
+            if (soldPlayerIds.Contains(player.playerId) || (player.contract != null && player.contract.IsActive))
+                throw new InvalidOperationException("This player is already contracted or sold.");
+            player.Normalize();
+            return new AuctionLot { lotId = lotId.Trim(), player = player, basePrice = basePrice,
+                currentBid = 0L, status = AuctionLotStatus.Open, bidHistory = new List<AuctionBid>() };
+        }
+
+        public AuctionBidResult PlaceHumanBid(AuctionLot lot, string franchiseId, long amount)
+        {
+            return PlaceBid(lot, franchiseId, amount, true);
+        }
+
+        public IReadOnlyList<AuctionBidResult> RunAiBidding(AuctionLot lot, string humanFranchiseId)
+        {
+            ValidateOpenLot(lot);
+            var results = new List<AuctionBidResult>();
+            // Stable order makes offline saves/replays reproducible.
+            foreach (FranchiseRecord team in franchises.OrderBy(t => t.franchiseId, StringComparer.Ordinal))
+            {
+                if (team.franchiseId == humanFranchiseId) continue;
+                long valuation = GetAiMaximumValuation(lot.player, team, squads[team.franchiseId]);
+                long next = lot.currentBid == 0 ? lot.basePrice : lot.currentBid + MinimumBidIncrement;
+                if (valuation >= next && CanRosterAdd(team.franchiseId, lot.player))
+                    results.Add(PlaceBid(lot, team.franchiseId, next, false));
+            }
+            return results.AsReadOnly();
+        }
+
+        public long GetAiMaximumValuation(PlayerRecord player, FranchiseRecord team, IList<PlayerRecord> squad)
+        {
+            if (player == null || team == null || team.finance == null) return 0L;
+            int batting = player.attributes == null ? 50 : player.attributes.batting;
+            int bowling = player.attributes == null ? 50 : player.attributes.bowling;
+            int fielding = player.attributes == null ? 50 : player.attributes.fielding;
+            int roleNeed = 0;
+            if (squad != null)
+            {
+                int sameRole = squad.Count(p => p != null && p.role == player.role);
+                roleNeed = Math.Max(0, 4 - sameRole) * 3;
+            }
+            int rating = Math.Max(batting, bowling) * 2 + fielding / 2 + roleNeed;
+            long valuation = (long)Math.Max(1, rating) * 100000L;
+            return Math.Min(team.finance.playerPurse, valuation);
+        }
+
+        public bool CloseLot(AuctionLot lot, int contractSeasons, out string error)
+        {
+            error = null;
+            ValidateOpenLot(lot);
+            if (lot.currentBid <= 0 || string.IsNullOrWhiteSpace(lot.highestBidderFranchiseId))
+            {
+                lot.status = AuctionLotStatus.Unsold;
+                return true;
+            }
+            FranchiseRecord winner = franchises.Find(t => t.franchiseId == lot.highestBidderFranchiseId);
+            if (winner == null || !CanRosterAdd(winner.franchiseId, lot.player))
+                return Fail("Winning franchise no longer satisfies purse or squad eligibility.", out error);
+            if (!PlayerAuctionService.TrySignPlayer(winner, lot.player, lot.currentBid, contractSeasons, out error))
+                return false;
+            squads[winner.franchiseId].Add(lot.player);
+            soldPlayerIds.Add(lot.player.playerId);
+            lot.status = AuctionLotStatus.Sold;
+            return true;
+        }
+
+        public List<string> ValidateTournamentSquads()
+        {
+            var errors = new List<string>();
+            foreach (FranchiseRecord team in franchises)
+            {
+                List<PlayerRecord> squad = squads[team.franchiseId];
+                SquadCompositionResult result = SquadCompositionPolicy.ValidateComplete(squad);
+                foreach (string error in result.Errors) errors.Add(team.franchiseId + ": " + error);
+            }
+            return errors;
+        }
+
+        private AuctionBidResult PlaceBid(AuctionLot lot, string franchiseId, long amount, bool human)
+        {
+            ValidateOpenLot(lot);
+            FranchiseRecord team = franchises.Find(t => t.franchiseId == franchiseId);
+            if (team == null) return Reject("Unknown bidding franchise.", lot);
+            if (lot.highestBidderFranchiseId == franchiseId) return Reject("This franchise is already the highest bidder.", lot);
+            long minimum = lot.currentBid == 0 ? lot.basePrice : lot.currentBid + MinimumBidIncrement;
+            if (amount < minimum) return Reject("Bid must be at least the next minimum bid.", lot);
+            if (amount > team.finance.playerPurse) return Reject("Bid exceeds the remaining purse.", lot);
+            if (!CanRosterAdd(franchiseId, lot.player)) return Reject("Bid would violate squad size or overseas eligibility.", lot);
+            lot.currentBid = amount;
+            lot.highestBidderFranchiseId = franchiseId;
+            lot.bidHistory.Add(new AuctionBid { franchiseId = franchiseId, amount = amount, isHuman = human });
+            return new AuctionBidResult { accepted = true, nextMinimumBid = amount + MinimumBidIncrement, leadingFranchiseId = franchiseId };
+        }
+
+        private bool CanRosterAdd(string franchiseId, PlayerRecord player)
+        {
+            FranchiseRecord team = franchises.Find(t => t.franchiseId == franchiseId);
+            if (team == null || player == null || team.finance.playerPurse < (player.contract != null && player.contract.salary > 0 ? player.contract.salary : 0))
+                return false;
+            List<PlayerRecord> squad = squads[franchiseId];
+            if (squad.Count >= MaximumSquadSize || squad.Any(p => p != null && p.playerId == player.playerId)) return false;
+            var after = new List<PlayerRecord>(squad) { player };
+            int overseas = after.Count(p => p != null && PlayerEligibilityPolicy.CountsAsOverseas(p.countryCode));
+            return overseas <= MaximumOverseasPlayers && after.All(p => p != null && PlayerEligibilityPolicy.IsEligible(p.countryCode));
+        }
+
+        private static void ValidateOpenLot(AuctionLot lot)
+        {
+            if (lot == null || lot.player == null) throw new ArgumentNullException(nameof(lot));
+            if (lot.status != AuctionLotStatus.Open) throw new InvalidOperationException("Auction lot is not open.");
+        }
+
+        private static AuctionBidResult Reject(string message, AuctionLot lot)
+        {
+            return new AuctionBidResult { accepted = false, error = message,
+                nextMinimumBid = lot.currentBid == 0 ? lot.basePrice : lot.currentBid + MinimumBidIncrement,
+                leadingFranchiseId = lot.highestBidderFranchiseId };
+        }
+
+        private static bool Fail(string message, out string error) { error = message; return false; }
+    }
+}
