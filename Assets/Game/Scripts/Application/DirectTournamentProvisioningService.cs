@@ -74,7 +74,7 @@ namespace IPLLegends.Application
                         shortName = seed.ShortName,
                         city = seed.City,
                         ownerName = seed.Owner,
-                        homeGroundId = "direct-" + seed.ShortName.ToLowerInvariant() + "-ground",
+                        homeGroundId = StadiumIdFor(seed.ShortName),
                         homeGroundName = seed.Stadium,
                         homeGroundCity = seed.City
                     };
@@ -102,6 +102,10 @@ namespace IPLLegends.Application
                     throw new InvalidOperationException(seed.Name + " has an invalid auto-generated Playing XI: " +
                         string.Join(" ", validation.Errors));
 
+                career.franchise.branding.homeGroundId = StadiumIdFor(seed.ShortName);
+                career.franchise.branding.homeGroundIds = new List<string> { career.franchise.branding.homeGroundId };
+                career.franchise.branding.homeGroundName = seed.Stadium;
+                career.franchise.branding.homeGroundCity = seed.City;
                 saves.SaveCareer(career);
                 result.Add(career);
             }
@@ -129,6 +133,24 @@ namespace IPLLegends.Application
                 }
             }
             return result;
+        }
+
+        private static string StadiumIdFor(string franchiseCode)
+        {
+            switch (franchiseCode)
+            {
+                case "RR": return "bcr-cricket-stadium";
+                case "MI": return "wankhede";
+                case "CSK": return "chepauk";
+                case "RCB": return "chinnaswamy";
+                case "SRH": return "rajiv-gandhi";
+                case "DC": return "arun-jaitley";
+                case "GT": return "narendra-modi";
+                case "AG": return "barsapara";
+                case "PBKS": return "mullanpur";
+                case "KKR": return "eden-gardens";
+                default: throw new ArgumentOutOfRangeException(nameof(franchiseCode), franchiseCode, "Unknown direct tournament franchise.");
+            }
         }
 
         private void SeedSquad(CareerSave career, int teamIndex)
