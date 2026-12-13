@@ -526,11 +526,16 @@ namespace IPLLegends.Presentation
         {
             List<PlayerRecord> options = new List<PlayerRecord>();
             foreach (PlayerRecord player in players)
-                if (!bowlingOnly || PlayingXISelectionPolicy.CanBowl(player)) options.Add(player);
+            {
+                if (bowlingOnly && (player == null || player.playerId == wicketKeeperId ||
+                    (player.condition != null && player.condition.injuryStatus == PlayerInjuryStatus.Injured)))
+                    continue;
+                options.Add(player);
+            }
             GUILayout.Label(label);
             if (options.Count == 0)
             {
-                GUILayout.Label(bowlingOnly ? "No available bowling-capable player selected." : "No selected players available.");
+                GUILayout.Label(bowlingOnly ? "Select a fit non-wicketkeeper from the Playing XI." : "No selected players available.");
                 return "";
             }
             string[] labels = new string[options.Count + 1];
