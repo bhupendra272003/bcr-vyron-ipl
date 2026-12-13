@@ -367,6 +367,9 @@ namespace IPLLegends.Application
         {
             openLotsById.Remove(lot.lotId);
             openLotPlayerIds.Remove(lot.player.playerId);
+            // Closed lots are no longer part of a resumable checkpoint; discard their
+            // replay events so restoring an active auction never references a closed lot.
+            bidEvents.RemoveAll(bid => bid != null && bid.lotId == lot.lotId);
         }
 
         private static long GetNextMinimumBid(AuctionLot lot)
