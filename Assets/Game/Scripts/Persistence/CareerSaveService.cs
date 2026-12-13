@@ -198,7 +198,25 @@ namespace IPLLegends.Persistence
             // Validate and canonicalize any in-progress auction by replaying its ordered bid log.
             // Older career files have no auction field and migrate as an empty checkpoint.
             if (career.auction != null)
+            {
+                int ownerIndex = career.auction.franchises == null ? -1 :
+                    career.auction.franchises.FindIndex(team => team != null &&
+                        string.Equals(team.franchiseId, career.franchise.franchiseId, StringComparison.Ordinal));
+                if (ownerIndex < 0)
+                    throw new InvalidDataException("Auction checkpoint does not contain the career owner's franchise.");
+
+                // CareerSave.franchise remains the owner-facing canonical record. Reconnect the
+                // checkpoint to it after JSON deserialization so purse changes stay in sync.
+                career.auction.franchises[ownerIndex] = career.franchise;
+                if (career.auction.squads == null)
+                    throw new InvalidDataException("Auction checkpoint has no squad collection.");
+                AuctionSquadSnapshot ownerSquad = career.auction.squads.Find(entry => entry != null &&
+                    string.Equals(entry.franchiseId, career.franchise.franchiseId, StringComparison.Ordinal));
+                if (ownerSquad == null || ownerSquad.players == null)
+                    throw new InvalidDataException("Auction checkpoint does not contain the career owner's squad.");
+                career.squad = new List<PlayerRecord>(ownerSquad.players);
                 career.auction = AuctionRoomService.RestoreSnapshot(career.auction).ExportSnapshot();
+            }
             career.squad = career.squad ?? new List<PlayerRecord>();
             // Unity JsonUtility can materialize an unconfigured nested reference as an empty
             // object when a null field is round-tripped. Treat only a truly untouched XI as
