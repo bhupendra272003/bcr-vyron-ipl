@@ -10,8 +10,8 @@ using IPLLegends.Tournament;
 namespace IPLLegends.Application
 {
     /// <summary>
-    /// Provisions a complete offline Direct Tournament using original fictional teams and players.
-    /// Re-running with the same tournament key reuses saved teams instead of duplicating them.
+    /// Provisions an offline Direct Tournament. Existing saves are reused without duplication.
+    /// The initial squads guarantee at least one Associate-nation overseas player per franchise.
     /// </summary>
     public sealed class DirectTournamentProvisioningService
     {
@@ -23,16 +23,16 @@ namespace IPLLegends.Application
 
         private static readonly TeamSeed[] Seeds =
         {
-            new TeamSeed("Rajputana Royals", "RR", "Udaipur", "BCR Cricket Stadium"),
-            new TeamSeed("Mumbai Indians", "MI", "Mumbai", "Wankhede Stadium"),
-            new TeamSeed("Chennai Super Kings", "CSK", "Chennai", "M. A. Chidambaram Stadium"),
-            new TeamSeed("Royal Challengers Bengaluru", "RCB", "Bengaluru", "M. Chinnaswamy Stadium"),
-            new TeamSeed("Sunrisers Hyderabad", "SRH", "Hyderabad", "Rajiv Gandhi International Cricket Stadium"),
-            new TeamSeed("Delhi Capitals", "DC", "Delhi", "Arun Jaitley Stadium"),
-            new TeamSeed("Gujarat Titans", "GT", "Ahmedabad", "Narendra Modi Stadium"),
-            new TeamSeed("Assam Guardians", "AG", "Guwahati", "Barsapara Cricket Stadium (ACA Stadium)"),
-            new TeamSeed("Punjab Kings", "PBKS", "New Chandigarh", "Maharaja Yadavindra Singh International Cricket Stadium"),
-            new TeamSeed("Kolkata Knight Riders", "KKR", "Kolkata", "Eden Gardens")
+            new TeamSeed("Rajputana Royals", "RR", "Udaipur", "BCR Cricket Stadium", "C&R Group"),
+            new TeamSeed("Mumbai Indians", "MI", "Mumbai", "Wankhede Stadium", "Ambani family (Reliance / Indiawin Sports)"),
+            new TeamSeed("Chennai Super Kings", "CSK", "Chennai", "M. A. Chidambaram Stadium", "India Cements"),
+            new TeamSeed("Royal Challengers Bengaluru", "RCB", "Bengaluru", "M. Chinnaswamy Stadium", "United Spirits"),
+            new TeamSeed("Sunrisers Hyderabad", "SRH", "Hyderabad", "Rajiv Gandhi International Cricket Stadium", "Sun TV Network"),
+            new TeamSeed("Delhi Capitals", "DC", "Delhi", "Arun Jaitley Stadium", "JSW–GMR"),
+            new TeamSeed("Gujarat Titans", "GT", "Ahmedabad", "Narendra Modi Stadium", "CVC Capital Partners"),
+            new TeamSeed("Assam Guardians", "AG", "Guwahati", "Barsapara Cricket Stadium (ACA Stadium)", "Adani Group"),
+            new TeamSeed("Punjab Kings", "PBKS", "New Chandigarh", "Maharaja Yadavindra Singh International Cricket Stadium", "Preity Zinta and co-owners"),
+            new TeamSeed("Kolkata Knight Riders", "KKR", "Kolkata", "Eden Gardens", "Knight Riders Sports (Shah Rukh Khan and co-owners)")
         };
 
         private readonly CareerSaveService saves;
@@ -73,6 +73,7 @@ namespace IPLLegends.Application
                         franchiseName = seed.Name,
                         shortName = seed.ShortName,
                         city = seed.City,
+                        ownerName = seed.Owner,
                         homeGroundId = "direct-" + seed.ShortName.ToLowerInvariant() + "-ground",
                         homeGroundName = seed.Stadium,
                         homeGroundCity = seed.City
@@ -82,12 +83,16 @@ namespace IPLLegends.Application
                     career = saves.CreateCareer("Direct Tournament - " + seed.Name,
                         GameMode.DirectTournament, seasonId, franchise);
                 }
+                else if (string.IsNullOrWhiteSpace(career.franchise.branding.ownerName))
+                {
+                    // Backfill ownership metadata for careers created before owner data was added.
+                    career.franchise.branding.ownerName = seed.Owner;
+                }
 
                 if (career.squad == null || career.squad.Count == 0)
                     SeedSquad(career, i);
                 if (career.squad.Count < SquadSize)
-                    throw new InvalidOperationException(seed.Name + " has fewer than 11 players; refusing to start an invalid tournament.");
-
+                    throw new InvalidOperationException(seed.Name + " has fewer than 20 players; refusing to start an invalid tournament.");
                 if (!PlayingXISelectionPolicy.Validate(career, career.playingXI).IsValid)
                     career.playingXI = BuildPlayingXI(career);
 
@@ -101,8 +106,6 @@ namespace IPLLegends.Application
                 result.Add(career);
             }
 
-            // Create the authoritative double-round-robin fixture list once, then persist
-            // the same tournament snapshot in every participating career save.
             var teamIds = result.Select(team => team.franchise.franchiseId).ToList();
             int seasonYear = 2026;
             int marker = tournamentKey.LastIndexOf('-');
@@ -125,7 +128,6 @@ namespace IPLLegends.Application
                     saves.SaveCareer(team);
                 }
             }
-
             return result;
         }
 
@@ -135,7 +137,8 @@ namespace IPLLegends.Application
             for (int i = 0; i < SquadSize; i++)
             {
                 PlayerRole role = RoleFor(i);
-                string countryCode = i >= 16 ? OverseasCountryFor(teamIndex, i - 16) : "IND";
+                string countryCode = i < 16 ? "IND" :
+                    i == 16 ? AssociateCountryFor(teamIndex) : FullMemberCountryFor(teamIndex, i - 17);
                 string countryName = CountryName(countryCode);
                 string name = FictionalPlayerName(teamIndex, i, countryCode);
                 PlayerRecord player = PlayerRecord.Create(name, countryCode, countryName, 19 + ((teamIndex + i) % 14), role);
@@ -149,10 +152,16 @@ namespace IPLLegends.Application
             }
         }
 
-        private static string OverseasCountryFor(int teamIndex, int slot)
+        private static string AssociateCountryFor(int teamIndex)
         {
-            string[] pool = { "AUS", "ENG", "WI", "SA", "NZ", "AFG", "SL", "IRE", "ZIM", "NEP", "NED", "SCO", "USA", "UAE", "NAM", "OMA" };
-            return pool[(teamIndex * 3 + slot * 4) % pool.Length];
+            string[] pool = { "NEP", "NED", "SCO", "USA", "NAM", "UAE", "OMA", "CAN", "IRL", "ZWE" };
+            return pool[teamIndex % pool.Length];
+        }
+
+        private static string FullMemberCountryFor(int teamIndex, int slot)
+        {
+            string[] pool = { "AUS", "ENG", "WI", "SA", "NZ", "AFG", "SL", "ZIM" };
+            return pool[(teamIndex * 3 + slot * 2) % pool.Length];
         }
 
         private static string CountryName(string code)
@@ -167,7 +176,6 @@ namespace IPLLegends.Application
                 case "NZ": return "New Zealand";
                 case "AFG": return "Afghanistan";
                 case "SL": return "Sri Lanka";
-                case "IRE": return "Ireland";
                 case "ZIM": return "Zimbabwe";
                 case "NEP": return "Nepal";
                 case "NED": return "Netherlands";
@@ -176,6 +184,8 @@ namespace IPLLegends.Application
                 case "UAE": return "United Arab Emirates";
                 case "NAM": return "Namibia";
                 case "OMA": return "Oman";
+                case "CAN": return "Canada";
+                case "IRL": return "Ireland";
                 default: throw new InvalidOperationException("Unsupported generated nationality: " + code);
             }
         }
@@ -198,7 +208,6 @@ namespace IPLLegends.Application
             List<PlayerRecord> squad = career.squad;
             foreach (PlayerRecord player in squad.Take(11))
                 xi.playerIds.Add(player.playerId);
-
             PlayerRecord keeper = xi.playerIds.Select(id => squad.Find(p => p.playerId == id))
                 .First(p => p.role == PlayerRole.WicketKeeperBatter);
             List<PlayerRecord> batters = xi.playerIds.Select(id => squad.Find(p => p.playerId == id))
@@ -206,7 +215,6 @@ namespace IPLLegends.Application
                     p.role == PlayerRole.AllRounder).ToList();
             PlayerRecord bowler = xi.playerIds.Select(id => squad.Find(p => p.playerId == id))
                 .First(p => PlayingXISelectionPolicy.CanBowl(p));
-
             xi.captainId = batters[1].playerId;
             xi.wicketKeeperId = keeper.playerId;
             xi.openingStrikerId = batters[0].playerId;
@@ -238,13 +246,10 @@ namespace IPLLegends.Application
             public readonly string ShortName;
             public readonly string City;
             public readonly string Stadium;
-
-            public TeamSeed(string name, string shortName, string city, string stadium)
+            public readonly string Owner;
+            public TeamSeed(string name, string shortName, string city, string stadium, string owner)
             {
-                Name = name;
-                ShortName = shortName;
-                City = city;
-                Stadium = stadium;
+                Name = name; ShortName = shortName; City = city; Stadium = stadium; Owner = owner;
             }
         }
     }
