@@ -46,6 +46,16 @@ public sealed class FranchiseKitStyleCatalogTests
     }
 
     [Test]
+    public void EveryFranchiseGetsItsOwnerBrandPatchLabel()
+    {
+        string[] codes = { "RR", "MI", "CSK", "RCB", "SRH", "DC", "GT", "AG", "PBKS", "KKR" };
+        foreach (string code in codes)
+            Assert.IsNotEmpty(BCRGroupSponsorBranding.GetOwnerBrandLabel(code), code);
+        Assert.AreEqual("C&R GROUP", BCRGroupSponsorBranding.GetOwnerBrandLabel("RR"));
+        Assert.AreEqual("ADANI", BCRGroupSponsorBranding.GetOwnerBrandLabel("AG"));
+    }
+
+    [Test]
     public void AwayKitIsLighterThanHomeKit()
     {
         var home = FranchiseKitStyleCatalog.Get("RR");
