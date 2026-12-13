@@ -12,7 +12,7 @@ namespace IPLLegends.Presentation
     [DisallowMultipleComponent]
     public sealed class StadiumPresentationController : MonoBehaviour
     {
-        [SerializeField] private string stadiumId = "sawai-mansingh";
+        [SerializeField] private string stadiumId = "bcr-cricket-stadium";
         [SerializeField, Min(24)] private int ringSegments = 64;
         private const string GeneratedRootName = "M125_GeneratedStadium";
         private GameObject generatedRoot;
