@@ -17,12 +17,12 @@ namespace IPLLegends.Application
 
         public static long PrepareTradeWindow(CareerSave career)
         {
-            if (career == null || career.gameMode != GameMode.DirectTournament || career.franchise == null || career.franchise.finance == null || career.squad == null || career.squad.Count != MaximumSquadSize || string.IsNullOrWhiteSpace(career.seasonId)) return 0L;
+            if (career == null || career.gameMode != GameMode.DirectTournament || career.franchise == null || career.franchise.finance == null || career.squad == null || string.IsNullOrWhiteSpace(career.seasonId)) return 0L;
             var finance = career.franchise.finance;
             if (!string.Equals(finance.tradeWindowBonusSeasonId, career.seasonId, StringComparison.Ordinal))
             {
                 finance.tradeWindowBonusSeasonId = career.seasonId;
-                finance.tradeWindowBonusRemaining = FullSquadTradeWindowBonus;
+                finance.tradeWindowBonusRemaining = career.squad.Count == MaximumSquadSize ? FullSquadTradeWindowBonus : 0L;
             }
             return finance.tradeWindowBonusRemaining;
         }
