@@ -1,2 +1,111 @@
-using System.Collections.Generic;using NUnit.Framework;using BCR.IPL.Data;using BCR.IPL.Core;
-namespace BCR.IPL.Tests{public class MatchAndTournamentTests{[TestCase(TournamentFormat.FiveOver,1)][TestCase(TournamentFormat.TenOver,2)][TestCase(TournamentFormat.T20,4)]public void BowlerQuota(TournamentFormat f,int n){Assert.AreEqual(n,MatchRules.BowlerQuota(f));Assert.IsTrue(MatchRules.CanBowl((n*6)-1,n));Assert.IsFalse(MatchRules.CanBowl(n*6,n));}[Test]public void Nrr(){Assert.AreEqual(1f,MatchEngine.Nrr(60,30,50,30),.0001f);}[Test]public void ZeroBallsNrr(){Assert.AreEqual(0f,MatchEngine.Nrr(50,0,30,30));}[Test]public void FourteenMatchSeasonIsBalanced(){var t=new List<TeamData>();for(int i=0;i<10;i++)t.Add(new TeamData{id="T"+i});var f=TournamentService.BuildSeasonFixtures(t);Assert.AreEqual(70,f.Count);foreach(var x in t){Assert.AreEqual(14,f.FindAll(y=>y.homeTeamId==x.id||y.awayTeamId==x.id).Count);Assert.AreEqual(7,f.FindAll(y=>y.homeTeamId==x.id).Count);Assert.AreEqual(7,f.FindAll(y=>y.awayTeamId==x.id).Count);}}[Test]public void SixTeamBracket(){var p=new List<PointsRow>();for(int i=1;i<=10;i++)p.Add(new PointsRow{teamId="T"+i,points=20-i});var b=TournamentService.Playoffs(p);Assert.AreEqual("T3",b[0].homeTeamId);Assert.AreEqual("T5",b[0].awayTeamId);Assert.AreEqual("T4",b[1].homeTeamId);Assert.AreEqual("T6",b[1].awayTeamId);Assert.AreEqual("T1",b[2].homeTeamId);Assert.AreEqual("T2",b[3].homeTeamId);[Test]public void LiveMatchStatsPersistToCareerSave(){var db=new TeamDatabase();var team=new TeamData{id="A",name="Alpha"};for(int i=0;i<18;i++)team.players.Add(new PlayerData{id="P"+i,fullName="Player "+i,role=i==0?PlayerRole.WicketKeeper:PlayerRole.Batter});db.teams.Add(team);var career=new CareerService(db);career.Start(CareerMode.TradeWindow,"A",TournamentFormat.T20);var live=team.Clone();live.players[0].seasonStats.runs=47;live.players[0].seasonStats.ballsFaced=22;career.RecordLiveResult(new MatchResult(),live,null);Assert.AreEqual(47,career.UserSquad.players[0].seasonStats.runs);Assert.AreEqual(22,career.UserSquad.players[0].seasonStats.ballsFaced);}}}}
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using BCR.IPL.Data;
+using BCR.IPL.Core;
+using BCR.IPL.AI;
+
+namespace BCR.IPL.Tests
+{
+    public class MatchAndTournamentTests
+    {
+        [TestCase(TournamentFormat.FiveOver, 1)]
+        [TestCase(TournamentFormat.TenOver, 2)]
+        [TestCase(TournamentFormat.T20, 4)]
+        public void BowlerQuota(TournamentFormat format, int quota)
+        {
+            Assert.AreEqual(quota, MatchRules.BowlerQuota(format));
+            Assert.IsTrue(MatchRules.CanBowl((quota * 6) - 1, quota));
+            Assert.IsFalse(MatchRules.CanBowl(quota * 6, quota));
+        }
+
+        [Test]
+        public void Nrr()
+        {
+            Assert.AreEqual(1f, MatchEngine.Nrr(60, 30, 50, 30), .0001f);
+        }
+
+        [Test]
+        public void ZeroBallsNrr()
+        {
+            Assert.AreEqual(0f, MatchEngine.Nrr(50, 0, 30, 30));
+        }
+
+        [Test]
+        public void FourteenMatchSeasonIsBalanced()
+        {
+            var teams = new List<TeamData>();
+            for (int i = 0; i < 10; i++) teams.Add(new TeamData { id = "T" + i });
+            var fixtures = TournamentService.BuildSeasonFixtures(teams);
+            Assert.AreEqual(70, fixtures.Count);
+            foreach (var team in teams)
+            {
+                Assert.AreEqual(14, fixtures.FindAll(x => x.homeTeamId == team.id || x.awayTeamId == team.id).Count);
+                Assert.AreEqual(7, fixtures.FindAll(x => x.homeTeamId == team.id).Count);
+                Assert.AreEqual(7, fixtures.FindAll(x => x.awayTeamId == team.id).Count);
+            }
+        }
+
+        [Test]
+        public void SixTeamBracket()
+        {
+            var points = new List<PointsRow>();
+            for (int i = 1; i <= 10; i++) points.Add(new PointsRow { teamId = "T" + i, points = 20 - i });
+            var bracket = TournamentService.Playoffs(points);
+            Assert.AreEqual("T3", bracket[0].homeTeamId);
+            Assert.AreEqual("T5", bracket[0].awayTeamId);
+            Assert.AreEqual("T4", bracket[1].homeTeamId);
+            Assert.AreEqual("T6", bracket[1].awayTeamId);
+            Assert.AreEqual("T1", bracket[2].homeTeamId);
+            Assert.AreEqual("T2", bracket[3].homeTeamId);
+        }
+
+        [Test]
+        public void LiveMatchStatsPersistToCareerSave()
+        {
+            var db = new TeamDatabase();
+            var team = new TeamData { id = "A", name = "Alpha" };
+            for (int i = 0; i < 18; i++)
+                team.players.Add(new PlayerData { id = "P" + i, fullName = "Player " + i, role = i == 0 ? PlayerRole.WicketKeeper : PlayerRole.Batter });
+            db.teams.Add(team);
+            var career = new CareerService(db);
+            career.Start(CareerMode.TradeWindow, "A", TournamentFormat.T20);
+            var live = team.Clone();
+            live.players[0].seasonStats.runs = 47;
+            live.players[0].seasonStats.ballsFaced = 22;
+            career.RecordLiveResult(new MatchResult(), live, null);
+            Assert.AreEqual(47, career.UserSquad.players[0].seasonStats.runs);
+            Assert.AreEqual(22, career.UserSquad.players[0].seasonStats.ballsFaced);
+        }
+
+        [Test]
+        public void AuctionAiRejectsInvalidBidState()
+        {
+            var player = new PlayerData { id = "OVERSEAS", isOverseas = true, basePriceLakh = 50 };
+            Assert.AreEqual(0, AuctionAI.DecideBid(player, 50, 500, 5, 8, 20, new Random(1)));
+            Assert.AreEqual(0, AuctionAI.DecideBid(player, 50, 500, 0, 0, 25, new Random(1)));
+            Assert.AreEqual(0, AuctionAI.DecideBid(player, 50, 20, 5, 0, 20, new Random(1)));
+        }
+
+        [Test]
+        public void SimulatedMatchRespectsFiveOverLimit()
+        {
+            var home = BuildTeam("H");
+            var away = BuildTeam("A");
+            var result = MatchEngine.Simulate(home, away, new SeasonSettings { format = TournamentFormat.FiveOver }, 12345);
+            Assert.LessOrEqual(result.homeBalls, 30);
+            Assert.LessOrEqual(result.awayBalls, 30);
+            Assert.LessOrEqual(result.homeWickets, 10);
+            Assert.LessOrEqual(result.awayWickets, 10);
+            Assert.IsTrue(result.winnerTeamId == home.id || result.winnerTeamId == away.id);
+        }
+
+        static TeamData BuildTeam(string id)
+        {
+            var team = new TeamData { id = id, name = id };
+            for (int i = 0; i < 11; i++)
+                team.players.Add(new PlayerData { id = id + i, fullName = id + " Player " + i, role = i < 5 ? PlayerRole.Bowler : PlayerRole.Batter });
+            return team;
+        }
+    }
+}
