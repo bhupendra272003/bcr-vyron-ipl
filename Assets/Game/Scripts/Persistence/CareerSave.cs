@@ -23,6 +23,7 @@ namespace IPLLegends.Persistence
         public PlayingXISelection playingXI;
         public PlayerPerformanceLedgerSnapshot seasonPerformance = new PlayerPerformanceLedgerSnapshot();
         public TournamentSnapshot tournament = new TournamentSnapshot();
+        public bool directTradeWindowClosed;
         public TournamentRewardLedgerSnapshot careerRewardLedger = new TournamentRewardLedgerSnapshot();
         public MatchDeliveryEvent latestMatchDelivery;
         public MatchResult latestMatchResult;

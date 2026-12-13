@@ -738,6 +738,72 @@ namespace IPLLegends.Presentation
             return string.Empty;
         }
 
+
+        private void DirectTournamentTradeWindow()
+        {
+            Refresh();
+            CareerSave buyer = SelectedCareer();
+            if (buyer == null || buyer.gameMode != GameMode.DirectTournament) { GUILayout.Label("Select a Direct Tournament team first."); return; }
+            if (buyer.directTradeWindowClosed)
+            {
+                GUILayout.Label("TRADE WINDOW CLOSED", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label("This season's pre-tournament trading period has ended.");
+                if (GUILayout.Button("BACK TO TEAM SELECTION")) showDirectTradeWindow = false;
+                return;
+            }
+            GUILayout.Label("PRE-SEASON TRADE WINDOW", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Trade reserve players before the first fixture. Players in either team's Playing XI are unavailable.");
+            GUILayout.Label("YOUR FRANCHISE • " + buyer.franchise.branding.franchiseName, GUI.skin.box);
+            GUILayout.Label("Squad: " + buyer.squad.Count + "/25 • Overseas: " + SquadCompositionPolicy.ValidateComplete(buyer.squad).OverseasPlayers + "/8 • Purse: " + buyer.franchise.finance.playerPurse.ToString("N0"));
+            GUILayout.Label("SELECT TRADE PARTNER", FrontEndUiStyles.fieldLabel);
+            foreach (CareerSave team in careers)
+            {
+                if (team == null || team.careerId == buyer.careerId || team.gameMode != GameMode.DirectTournament || team.seasonId != buyer.seasonId || team.franchise == null || team.franchise.branding == null || team.directTradeWindowClosed) continue;
+                bool selected = tradePartnerCareerId == team.careerId;
+                if (GUILayout.Button((selected ? "✓ " : "") + team.franchise.branding.franchiseName + " • " + team.squad.Count + " players", GUILayout.Height(42)))
+                { tradePartnerCareerId = team.careerId; tradePlayerId = ""; }
+            }
+            CareerSave seller = careers.Find(x => x != null && x.careerId == tradePartnerCareerId);
+            if (seller == null) { GUILayout.Label("Choose a franchise to view its available reserve players."); return; }
+            GUILayout.Label("AVAILABLE RESERVE PLAYERS — " + seller.franchise.branding.franchiseName, GUI.skin.box);
+            GUILayout.Label("Seller purse: " + seller.franchise.finance.playerPurse.ToString("N0") + " • Squad: " + seller.squad.Count + "/25");
+            int available = 0;
+            foreach (PlayerRecord player in seller.squad)
+            {
+                if (player == null || player.contract == null || !player.contract.IsActive || player.contract.franchiseId != seller.franchise.franchiseId || (seller.playingXI != null && seller.playingXI.playerIds != null && seller.playingXI.playerIds.Contains(player.playerId))) continue;
+                available++;
+                long value = Math.Max(100000L, player.contract.salary);
+                bool chosen = tradePlayerId == player.playerId;
+                if (GUILayout.Button((chosen ? "✓ " : "") + player.displayName + " • " + player.countryName + " (" + player.countryCode + ") • " + player.role + " • Indicative value " + value.ToString("N0"), GUILayout.Height(48)))
+                { tradePlayerId = player.playerId; tradeFeeText = value.ToString(); }
+            }
+            if (available == 0) GUILayout.Label("No eligible reserve players are available from this franchise.");
+            PlayerRecord selectedPlayer = seller.squad.Find(x => x != null && x.playerId == tradePlayerId);
+            if (selectedPlayer != null)
+            {
+                GUILayout.Label("TRANSFER OFFER", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label("Player: " + selectedPlayer.displayName + " • " + selectedPlayer.countryName);
+                tradeFeeText = Field("Transfer fee / negotiated price", tradeFeeText);
+                if (GUILayout.Button("OFFER TRADE & TRANSFER PLAYER", GUILayout.Height(52)))
+                {
+                    long fee;
+                    if (!long.TryParse(tradeFeeText, out fee) || fee <= 0) message = "Enter a valid positive transfer fee.";
+                    else
+                    {
+                        string error;
+                        if (PlayerTradeWindowService.TryTrade(buyer, seller, selectedPlayer.playerId, fee, true, out error))
+                        {
+                            saves.SaveCareer(buyer); saves.SaveCareer(seller);
+                            message = selectedPlayer.displayName + " transferred successfully. Both team purses and squads have been updated.";
+                            Refresh(); tradePlayerId = "";
+                        }
+                        else message = error;
+                    }
+                }
+            }
+            GUILayout.Label("Rules: 18–25 players per squad • maximum 8 overseas • nationality swaps allowed in either direction • Playing XI players cannot be traded.", FrontEndUiStyles.muted);
+        }
+
         private void CreateDirectTournament()
         {
             try
