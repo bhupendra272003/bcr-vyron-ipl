@@ -31,6 +31,22 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void OwnerSponsorPatchIsCreatedAlongsideTheSharedBcrJerseySponsor()
+        {
+            GameObject host = new GameObject("M145_OwnerSponsorTest");
+            try
+            {
+                GameObject ownerPatch = BCRGroupSponsorBranding.CreateOwnerSponsorPatch(host.transform, "AG");
+                Assert.IsNotNull(ownerPatch);
+                Assert.IsNotNull(ownerPatch.transform.Find("Owner_Sponsor_Patch"));
+                TextMesh wordmark = ownerPatch.GetComponentInChildren<TextMesh>();
+                Assert.IsNotNull(wordmark);
+                Assert.AreEqual("ADANI", wordmark.text);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
         public void StadiumCreatesFourOfficialBCRGroupSponsorBoards()
         {
             GameObject host = new GameObject("M127_StadiumSponsorTest");
