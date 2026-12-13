@@ -356,7 +356,9 @@ namespace IPLLegends.Application
                 projectedSquad.Count >= MaximumSquadSize) return false;
             projectedSquad.Add(player);
             int overseas = projectedSquad.Count(p => p != null && PlayerEligibilityPolicy.CountsAsOverseas(p.countryCode));
+            int associate = projectedSquad.Count(p => p != null && PlayerEligibilityPolicy.IsAssociateCountry(p.countryCode));
             return overseas <= MaximumOverseasPlayers &&
+                (overseas < MaximumOverseasPlayers || associate > 0) &&
                 projectedSquad.All(p => p != null && PlayerEligibilityPolicy.IsEligible(p.countryCode));
         }
 
