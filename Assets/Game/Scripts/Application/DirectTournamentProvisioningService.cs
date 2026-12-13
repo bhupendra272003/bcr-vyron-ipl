@@ -27,12 +27,12 @@ namespace IPLLegends.Application
             new TeamSeed("Mumbai Indians", "MI", "Mumbai", "Wankhede Stadium"),
             new TeamSeed("Chennai Super Kings", "CSK", "Chennai", "M. A. Chidambaram Stadium"),
             new TeamSeed("Royal Challengers Bengaluru", "RCB", "Bengaluru", "M. Chinnaswamy Stadium"),
-            new TeamSeed("Sunrisers Hyderabad", "SRH", "Hyderabad", "Rajiv Gandhi International Stadium"),
+            new TeamSeed("Sunrisers Hyderabad", "SRH", "Hyderabad", "Rajiv Gandhi International Cricket Stadium"),
             new TeamSeed("Delhi Capitals", "DC", "Delhi", "Arun Jaitley Stadium"),
             new TeamSeed("Gujarat Titans", "GT", "Ahmedabad", "Narendra Modi Stadium"),
-            new TeamSeed("Sikkim Stallions", "SIK", "Guwahati", "Barsapara Cricket Stadium (ACA Stadium)"),
+            new TeamSeed("Assam Guardians", "AG", "Guwahati", "Barsapara Cricket Stadium (ACA Stadium)"),
             new TeamSeed("Punjab Kings", "PBKS", "New Chandigarh", "Maharaja Yadavindra Singh International Cricket Stadium"),
-            new TeamSeed("Chhattisgarh Warriors", "CHW", "Raipur", "Shaheed Veer Narayan Singh International Cricket Stadium")
+            new TeamSeed("Kolkata Knight Riders", "KKR", "Kolkata", "Eden Gardens")
         };
 
         private readonly CareerSaveService saves;
