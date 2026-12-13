@@ -79,7 +79,7 @@ namespace IPLLegends.Tests
         public void AllowsIndianForForeignReserveTradeButNeverAboveEightForeignPlayers()
         {
             string error;
-            PlayerRecord indianReserve = buyer.squad[17];
+            PlayerRecord indianReserve = buyer.squad[13];
             Assert.IsTrue(PlayerTradeWindowService.TryTrade(seller, buyer, indianReserve.playerId, 1000000, true, out error), error);
             Assert.AreEqual(18, seller.squad.Count);
             Assert.AreEqual(19, buyer.squad.Count);
