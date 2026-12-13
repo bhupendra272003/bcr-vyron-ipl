@@ -255,10 +255,17 @@ namespace IPLLegends.Application
             foreach (FranchiseRecord team in franchises.OrderBy(t => t.franchiseId, StringComparer.Ordinal))
             {
                 if (team.franchiseId == humanFranchiseId) continue;
-                long valuation = GetAiMaximumValuation(lot.player, team, squads[team.franchiseId]);
+                long availablePurse = GetAvailablePurse(team.franchiseId, lot);
+                long valuation = Math.Min(
+                    GetAiMaximumValuation(lot.player, team, squads[team.franchiseId]),
+                    availablePurse);
                 long next = GetNextMinimumBid(lot);
-                if (valuation >= next && CanRosterAdd(team.franchiseId, lot.player, lot))
-                    results.Add(PlaceBid(lot, team.franchiseId, next, false));
+                if (availablePurse >= next && valuation >= next &&
+                    CanRosterAdd(team.franchiseId, lot.player, lot))
+                {
+                    AuctionBidResult bid = PlaceBid(lot, team.franchiseId, next, false);
+                    if (bid.accepted) results.Add(bid);
+                }
             }
             return results.AsReadOnly();
         }
