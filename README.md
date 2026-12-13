@@ -32,16 +32,19 @@ The game does not require a server or make runtime network calls. Career saves a
 
 ## Implemented in this build
 - 10-team offline roster database, including Rajputana Royals (RR) and Assam Guardians (AG).
-- Squad validation, trade/auction decision logic, local career save/resume, selectable 5/10/20-over formats.
+- Squad validation (18–25 players, maximum eight overseas, associate player requirement, 11-player selection with maximum four overseas and Impact Player candidate), trade decisions, local career save/resume, selectable 5/10/20-over formats.
+- Auction room with role-based player sets, dynamic bid increments, AI bidding, unsold rounds and purse/squad-limit checks. Full RTM retention logic and more nuanced real-auction set sequencing remain on the roadmap.
 - 14 league fixtures per team, points/NRR, six-team playoff bracket, simulation and season awards.
-- Procedural 3D cricket ground, team-colour player rigs, swipe/tap batting, defend/loft/run, bowling line/length controls, pace/spin and variations, field layout toggle, camera toggle, ball trail/physics, DRS review prompt, generated SFX and BCR sponsor boards.
+- Reference-led premium black/navy/gold UI: two-column career/quick-match/practice tiles, dark card navigation, broadcast-style scoreboard and commentary panels, context-aware batting/bowling controls, functional line/length sliders.
+- Procedural 3D cricket ground, team-colour low-poly player rigs, swipe/tap batting, defend/loft/run, bowling line/length controls, pace/spin and variations, field layout toggle, camera toggle, ball trail/physics, DRS review prompt, generated SFX and BCR sponsor boards.
+- Season statistics are copied from simulated and live match team instances into the persistent career save; a regression test covers live-match stat persistence.
 - Quick Match and Practice entry points.
 
 ## Known limits
 This is an early playable Unity prototype, not a finished commercial-grade cricket simulator. Player models and stadiums are procedural low-poly representations; there are no captured real-player likenesses, motion-captured animations, full broadcast camera suite, online multiplayer, or official IPL assets. Fielding is simplified; the live-match gameplay and simulation share the delivery resolver, but the 3D match presentation still needs balancing and device-level testing. Roster ratings are gameplay estimates, and the dataset reflects the stated 2027 pre-auction snapshot rather than auction outcomes. The generated scene assets are created by the setup command and are not checked into source control.
 
 ## Validation
-Run **Window → General → Test Runner → EditMode**. GitHub Actions uses the Unity license secrets. The current CI attempts have been blocked during Unity activation by a license timestamp validation error; that is an environment/licensing issue, so the latest code has not yet received a green Unity test run. Refresh the Unity Personal license file/credentials and rerun the workflow before treating the build as verified.
+Run **Window → General → Test Runner → EditMode**. GitHub Actions uses the Unity license secrets. The current CI attempts have been blocked during Unity activation by a license timestamp validation error; that is an environment/licensing issue, so the latest code has not yet received a green Unity test run. Source-level checks (brace balance, bootstrap duplication, and escaped-code-token scan) have been run, but they are not a substitute for a Unity compile or device test. Refresh the Unity Personal license file/credentials and rerun the workflow before treating the build as verified.
 
 ## Legal
 Fan-made game for personal use. IPL names and logos belong to their owners.
