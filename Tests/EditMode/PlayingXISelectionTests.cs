@@ -90,6 +90,30 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void PartTimeBowlerCountsWhenStyleAndAbilityAreRecorded()
+        {
+            PlayingXISelection selection = Valid();
+            players[10].role = PlayerRole.Batter;
+            players[10].bowlingStyle = BowlingStyle.RightArmMedium;
+            players[10].attributes.bowling = 50;
+            PlayingXIValidationResult result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsTrue(result.IsValid, string.Join(" ", result.Errors));
+        }
+
+        [Test]
+        public void BatterMayOpenBowlingButWicketkeeperMayNot()
+        {
+            PlayingXISelection selection = Valid();
+            selection.openingBowlerId = players[3].playerId;
+            PlayingXIValidationResult result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsTrue(result.IsValid, string.Join(" ", result.Errors));
+            selection.openingBowlerId = players[0].playerId;
+            result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsFalse(result.IsValid);
+            Assert.IsTrue(result.Errors.Exists(e => e.Contains("Opening bowler")));
+        }
+
+        [Test]
         public void InvalidSaveDoesNotReplacePreviouslySavedXI()
         {
             PlayingXISelection valid = Valid();
