@@ -136,7 +136,11 @@ namespace IPLLegends.Application
             {
                 PlayerRole role = RoleFor(i);
                 string name = "Club " + (teamIndex + 1) + " Player " + (i + 1);
-                PlayerRecord player = PlayerRecord.Create(name, "IND", "India", 19 + (i % 14), role);
+                string[] reserveCodes = { "NEP", "NED", "SCO", "USA" };
+                string[] reserveCountries = { "Nepal", "Netherlands", "Scotland", "United States" };
+                string countryCode = i >= 11 ? reserveCodes[i - 11] : "IND";
+                string countryName = i >= 11 ? reserveCountries[i - 11] : "India";
+                PlayerRecord player = PlayerRecord.Create(name, countryCode, countryName, 19 + (i % 14), role);
                 player.contract = PlayerContract.Create(career.franchise.franchiseId, 1000000L + (i * 100000L), 1);
                 player.attributes.batting = role == PlayerRole.Bowler ? 48 : 65;
                 player.attributes.bowling = role == PlayerRole.Batter || role == PlayerRole.WicketKeeperBatter ? 35 : 72;
