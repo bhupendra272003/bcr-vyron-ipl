@@ -614,6 +614,12 @@ namespace IPLLegends.Presentation
             GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
             if (home.gameMode == GameMode.DirectTournament)
             {
+                if (!home.directTradeWindowClosed)
+                {
+                    GUILayout.Label("The pre-season trade window must be closed before the tournament starts.");
+                    if (GUILayout.Button("RETURN TO TRADE WINDOW", GUILayout.Height(48))) { showDirectTradeWindow = true; SceneNavigator.Load(Teams); }
+                    return;
+                }
                 // Use the first scheduled league fixture for this team. Choosing an
                 // arbitrary saved team can skip the season schedule and desync standings.
                 opponentCareerId = FindScheduledTournamentOpponent(home);
@@ -802,6 +808,24 @@ namespace IPLLegends.Presentation
                 }
             }
             GUILayout.Label("Rules: 18–25 players per squad • maximum 8 overseas • nationality swaps allowed in either direction • Playing XI players cannot be traded.", FrontEndUiStyles.muted);
+            if (GUILayout.Button("CLOSE TRADE WINDOW & CONTINUE TO TEAM SELECTION", GUILayout.Height(52)))
+            {
+                CloseTradeWindowForSeason(buyer);
+                showDirectTradeWindow = false;
+                message = "Trade window closed for all franchises in this season.";
+            }
+        }
+
+        private void CloseTradeWindowForSeason(CareerSave selected)
+        {
+            if (selected == null) return;
+            foreach (CareerSave team in saves.ListCareers())
+            {
+                if (team == null || team.gameMode != GameMode.DirectTournament || !string.Equals(team.seasonId, selected.seasonId, StringComparison.Ordinal)) continue;
+                team.directTradeWindowClosed = true;
+                saves.SaveCareer(team);
+            }
+            Refresh();
         }
 
         private void CreateDirectTournament()
@@ -818,6 +842,7 @@ namespace IPLLegends.Presentation
                 activeCareer = saves.LoadCareer(selectedCareerId);
                 opponentCareerId = "";
                 Refresh();
+                showDirectTradeWindow = !activeCareer.directTradeWindowClosed;
                 SceneNavigator.Load(Teams);
             }
             catch (Exception ex)
