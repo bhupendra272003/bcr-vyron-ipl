@@ -25,6 +25,7 @@ namespace IPLLegends.Presentation
         private bool visible;
 
         public bool IsInitialized => room != null && autosave != null;
+        public bool IsVisible => visible;
 
         public void Initialize(AuctionRoomService auctionRoom,
             AuctionCareerAutosaveBridge careerAutosave, string playerFranchiseId, int seasons = 1)
