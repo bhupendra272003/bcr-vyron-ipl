@@ -39,6 +39,51 @@ namespace IPLLegends.Presentation
             return sponsor;
         }
 
+        public static string GetOwnerBrandLabel(string franchiseCode)
+        {
+            switch ((franchiseCode ?? string.Empty).Trim().ToUpperInvariant())
+            {
+                case "RR": return "C&R GROUP";
+                case "MI": return "RELIANCE";
+                case "CSK": return "INDIA CEMENTS";
+                case "RCB": return "UNITED SPIRITS";
+                case "SRH": return "SUN TV";
+                case "DC": return "JSW - GMR";
+                case "GT": return "CVC";
+                case "AG": return "ADANI";
+                case "PBKS": return "PREITY ZINTA";
+                case "KKR": return "KNIGHT RIDERS";
+                default: return string.Empty;
+            }
+        }
+
+        public static GameObject CreateOwnerSponsorPatch(Transform parent, string franchiseCode)
+        {
+            if (parent == null) return null;
+            string label = GetOwnerBrandLabel(franchiseCode);
+            if (string.IsNullOrEmpty(label)) return null;
+            GameObject patch = new GameObject("Franchise_Owner_Sponsor_" + franchiseCode);
+            patch.transform.SetParent(parent, false);
+            GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plate.name = "Owner_Sponsor_Patch";
+            plate.transform.SetParent(patch.transform, false);
+            plate.transform.localPosition = new Vector3(-0.395f, 1.43f, 0.135f);
+            plate.transform.localScale = new Vector3(0.19f, 0.12f, 0.014f);
+            RemoveCollider(plate);
+            plate.GetComponent<Renderer>().sharedMaterial = GetJerseyPatchMaterial();
+            GameObject wordmark = new GameObject("Owner_Sponsor_Wordmark");
+            wordmark.transform.SetParent(patch.transform, false);
+            wordmark.transform.localPosition = new Vector3(-0.395f, 1.43f, 0.145f);
+            TextMesh text = wordmark.AddComponent<TextMesh>();
+            text.text = label;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.characterSize = 0.012f;
+            text.fontSize = 22;
+            text.color = new Color(0.08f, 0.08f, 0.08f);
+            return patch;
+        }
+
         public static int CreateStadiumSponsorBoards(Transform parent)
         {
             if (parent == null) return 0;
