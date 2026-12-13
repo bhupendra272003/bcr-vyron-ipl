@@ -45,24 +45,6 @@ namespace IPLLegends.Presentation
             BuildRig();
         }
 
-        private static Color TeamKitColor(string team)
-        {
-            switch (team)
-            {
-                case "CSK": return new Color(0.93f, 0.72f, 0.20f);
-                case "DC": return new Color(0.15f, 0.35f, 0.78f);
-                case "GT": return new Color(0.20f, 0.25f, 0.38f);
-                case "KKR": return new Color(0.35f, 0.27f, 0.62f);
-                case "LSG": return new Color(0.16f, 0.55f, 0.67f);
-                case "MI": return new Color(0.12f, 0.32f, 0.75f);
-                case "PBKS": return new Color(0.78f, 0.16f, 0.20f);
-                case "RR": return new Color(0.83f, 0.48f, 0.68f);
-                case "RCB": return new Color(0.72f, 0.12f, 0.16f);
-                case "SRH": return new Color(0.92f, 0.34f, 0.12f);
-                default: return new Color(0.18f, 0.30f, 0.58f);
-            }
-        }
-
         [ContextMenu("Build Player Blockout Rig")]
         public void BuildRig()
         {
