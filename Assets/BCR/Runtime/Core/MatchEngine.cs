@@ -9,7 +9,7 @@ public static DeliveryOutcome ResolveDelivery(PlayerData batter,PlayerData bowle
 var o=new DeliveryOutcome();float line=Mathf.Clamp01(intent.line),length=Mathf.Clamp01(intent.length),timing=Mathf.Clamp01(intent.timing),power=Mathf.Clamp01(intent.power);
 o.wide=line<.035f||line>.965f||rng.NextDouble()<.018;o.noBall=!o.wide&&(intent.variation=="NoBall"||rng.NextDouble()<.009);
 float batSkill=((batter?.ratings.batting??55)+(batter?.ratings.timing??55))/200f;float bowlSkill=(bowler?.ratings.accuracy??55)/100f;float difficultyBias=difficulty==Difficulty.Easy ? -.018f : difficulty==Difficulty.Hard ? .025f : 0f;
-float mistime=1f-timing;float variationBoost=intent.variation=="Yorker"?.018f:intent.variation=="Bouncer"?.012f:0f;float wicketChance=Mathf.Clamp(.018f+bowlSkill*.065f-batSkill*.035f+mistime*.07f+difficultyBias+variationBoost, .008f,.22f);
+float mistime=1f-timing;float variationBoost=intent.variation=="Yorker" ? .018f : intent.variation=="Bouncer" ? .012f : 0f;float wicketChance=Mathf.Clamp(.018f+bowlSkill*.065f-batSkill*.035f+mistime*.07f+difficultyBias+variationBoost, .008f,.22f);
 if(!freeHit&&!o.wide&&!o.noBall&&rng.NextDouble()<wicketChance)o.wicket=true;
 if(!o.wicket&&!o.wide){if(intent.defend)o.batterRuns=rng.NextDouble()<.72?0:1;else{double q=rng.NextDouble();float boundaryBoost=power*.12f+timing*.13f+(intent.loft ? .06f : 0f);if(q<.13-boundaryBoost*.25)o.batterRuns=0;else if(q<.48-boundaryBoost*.2)o.batterRuns=1;else if(q<.67)o.batterRuns=2;else if(q<.73)o.batterRuns=3;else if(q<.91-boundaryBoost*.45)o.batterRuns=4;else if(timing>.45f&&power>.45f)o.batterRuns=6;else o.batterRuns=4;if(intent.run&&o.batterRuns<=1)o.batterRuns++;}}
 o.extras=(o.wide||o.noBall)?1:0;
