@@ -306,7 +306,7 @@ namespace IPLLegends.Application
                 return Reject("The bid has reached the maximum supported amount.", lot);
             if (amount < minimum) return Reject("Bid must be at least the next minimum bid.", lot);
             if (amount > GetAvailablePurse(franchiseId, lot)) return Reject("Bid exceeds the uncommitted player purse.", lot);
-            if (!CanRosterAdd(franchiseId, lot.player)) return Reject("Bid would violate squad size or overseas eligibility.", lot);
+            if (!CanRosterAdd(franchiseId, lot.player, lot)) return Reject("Bid would violate squad size or overseas eligibility.", lot);
             lot.currentBid = amount;
             lot.highestBidderFranchiseId = franchiseId;
             var bid = new AuctionBid { lotId = lot.lotId, franchiseId = franchiseId, amount = amount, isHuman = human };
