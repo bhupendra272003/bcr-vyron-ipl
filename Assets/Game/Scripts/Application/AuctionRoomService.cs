@@ -197,6 +197,13 @@ namespace IPLLegends.Application
             return franchises.Find(team => team.franchiseId == franchiseId);
         }
 
+        public long GetNextMinimumBidForLot(string lotId)
+        {
+            AuctionLot lot = GetOpenLot(lotId);
+            if (lot == null) throw new ArgumentException("The requested auction lot is not open.", nameof(lotId));
+            return GetNextMinimumBid(lot);
+        }
+
         public long GetAvailablePurseForBid(string franchiseId, string lotId)
         {
             AuctionLot lot = GetOpenLot(lotId);
