@@ -106,11 +106,7 @@ namespace IPLLegends.Presentation
         private bool showPlayerRegistration;
         private bool showAuctionSetup;
         private bool showDirectTradeWindow;
-        private string auctionOpponentName = "AI Rivals";
-        private string auctionOpponentShortName = "RIVAL";
-        private string auctionOpponentCity = "Rival City";
-        private string auctionOpponentGroundId = "rival-home-ground";
-        private string auctionOpponentGroundName = "Rival Arena";
+        private readonly List<FranchiseBranding> auctionOpponents = new List<FranchiseBranding>();
         private string tradePartnerCareerId = "";
         private string tradePlayerId = "";
         private string tradeOwnPlayerId = "";
@@ -639,13 +635,33 @@ namespace IPLLegends.Presentation
                 if (showAuctionSetup)
                 {
                     GUILayout.BeginVertical(GUI.skin.box);
-                    GUILayout.Label("NEW OFFLINE AUCTION — AI OPPONENT", FrontEndUiStyles.sectionTitle);
-                    GUILayout.Label("Create a custom AI franchise. This is a game-created opponent, not a real IPL franchise.");
-                    auctionOpponentName = Field("Opponent franchise name", auctionOpponentName);
-                    auctionOpponentShortName = Field("Short name (max 5)", auctionOpponentShortName);
-                    auctionOpponentCity = Field("Opponent city", auctionOpponentCity);
-                    auctionOpponentGroundId = Field("Ground ID", auctionOpponentGroundId);
-                    auctionOpponentGroundName = Field("Ground name", auctionOpponentGroundName);
+                    GUILayout.Label("NEW OFFLINE AUCTION — UP TO 10 FRANCHISES", FrontEndUiStyles.sectionTitle);
+                    GUILayout.Label("Add custom AI opponents. These are game-created teams, not real IPL franchises.");
+                    EnsureDefaultAuctionOpponent();
+                    for (int i = 0; i < auctionOpponents.Count; i++)
+                    {
+                        FranchiseBranding opponent = auctionOpponents[i];
+                        GUILayout.BeginVertical(GUI.skin.box);
+                        GUILayout.Label("AI OPPONENT " + (i + 1), FrontEndUiStyles.sectionTitle);
+                        opponent.franchiseName = Field("Franchise name", opponent.franchiseName);
+                        opponent.shortName = Field("Short name (max 5)", opponent.shortName);
+                        opponent.city = Field("City", opponent.city);
+                        opponent.homeGroundId = Field("Ground ID", opponent.homeGroundId);
+                        opponent.homeGroundName = Field("Ground name", opponent.homeGroundName);
+                        opponent.homeGroundCity = opponent.city;
+                        if (auctionOpponents.Count > 1 &&
+                            GUILayout.Button("REMOVE THIS OPPONENT", FrontEndUiStyles.secondaryButton, GUILayout.Height(34f)))
+                        {
+                            auctionOpponents.RemoveAt(i);
+                            GUILayout.EndVertical();
+                            break;
+                        }
+                        GUILayout.EndVertical();
+                    }
+                    if (auctionOpponents.Count < AuctionRoomSetupService.MaximumFranchises - 1 &&
+                        GUILayout.Button("ADD AI OPPONENT +", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
+                        auctionOpponents.Add(CreateDefaultAuctionOpponent(auctionOpponents.Count + 1));
+                    GUILayout.Label("Total auction franchises: " + (auctionOpponents.Count + 1) + "/10");
                     if (GUILayout.Button("CREATE AUCTION & OPEN ROOM", FrontEndUiStyles.primaryButton, GUILayout.Height(48f)))
                         StartNewAuction(career);
                     if (GUILayout.Button("CANCEL", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
@@ -670,6 +686,26 @@ namespace IPLLegends.Presentation
             { showPlayerRegistration = true; message = ""; }
             GUILayout.EndVertical();
         }
+        private void EnsureDefaultAuctionOpponent()
+        {
+            if (auctionOpponents.Count == 0)
+                auctionOpponents.Add(CreateDefaultAuctionOpponent(1));
+        }
+
+        private static FranchiseBranding CreateDefaultAuctionOpponent(int index)
+        {
+            string suffix = index.ToString();
+            return new FranchiseBranding
+            {
+                franchiseName = "AI Rivals " + suffix,
+                shortName = ("RIV" + suffix).Substring(0, Math.Min(5, ("RIV" + suffix).Length)),
+                city = "Rival City " + suffix,
+                homeGroundId = "rival-ground-" + suffix,
+                homeGroundName = "Rival Arena " + suffix,
+                homeGroundCity = "Rival City " + suffix
+            };
+        }
+
         private void StartNewAuction(CareerSave career)
         {
             try
@@ -678,17 +714,7 @@ namespace IPLLegends.Presentation
                 if (latest == null || latest.franchise == null)
                     throw new InvalidOperationException("The selected franchise career could not be loaded.");
 
-                var opponent = new FranchiseBranding
-                {
-                    franchiseName = auctionOpponentName,
-                    shortName = auctionOpponentShortName,
-                    city = auctionOpponentCity,
-                    homeGroundId = auctionOpponentGroundId,
-                    homeGroundName = auctionOpponentGroundName,
-                    homeGroundCity = auctionOpponentCity
-                };
-                AuctionRoomService room = AuctionRoomSetupService.CreateRoom(latest,
-                    new List<FranchiseBranding> { opponent });
+                AuctionRoomService room = AuctionRoomSetupService.CreateRoom(latest, auctionOpponents);
                 var autosave = new AuctionCareerAutosaveBridge(saves, latest, room);
                 auctionPanel.Initialize(room, autosave, latest.franchise.franchiseId);
                 if (!autosave.TrySaveNow())
