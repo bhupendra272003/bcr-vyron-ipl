@@ -4,7 +4,7 @@ using IPLLegends.Rules;
 
 namespace IPLLegends.Players
 {
-    public enum PerformanceCategory { OrangeCap, PurpleCap, MostFours, MostSixes, BestStrikeRate, BestBattingAverage, BestEconomy, BestBowlingFigures, MostCatches, MostRunOuts, MostStumpings, TopFielder }
+    public enum PerformanceCategory { OrangeCap, PurpleCap, MostFours, MostSixes, BestStrikeRate, BestBattingAverage, BestEconomy, BestBowlingFigures, MostDotBalls, MostMaidens, MostCatches, MostRunOuts, MostStumpings, TopFielder }
 
     [Serializable]
     public sealed class PlayerPerformanceRecord
@@ -211,8 +211,15 @@ namespace IPLLegends.Players
             }
             eligible.Sort((a, b) => Compare(category, a, b));
             var result = new List<LeaderboardEntry>(eligible.Count);
+            float previousValue = float.NaN;
+            int currentRank = 0;
             for (int i = 0; i < eligible.Count; i++)
-                result.Add(new LeaderboardEntry { rank = i + 1, performance = eligible[i], primaryValue = Value(category, eligible[i]) });
+            {
+                float primary = Value(category, eligible[i]);
+                if (i == 0 || Math.Abs(primary - previousValue) > 0.0001f) currentRank = i + 1;
+                result.Add(new LeaderboardEntry { rank = currentRank, performance = eligible[i], primaryValue = primary });
+                previousValue = primary;
+            }
             return result;
         }
 
@@ -322,6 +329,8 @@ namespace IPLLegends.Players
                 case PerformanceCategory.BestBattingAverage: return p.BattingAverage;
                 case PerformanceCategory.BestEconomy: return p.Economy;
                 case PerformanceCategory.BestBowlingFigures: return p.wickets * 1000f - p.runsConceded;
+                case PerformanceCategory.MostDotBalls: return p.dotBalls;
+                case PerformanceCategory.MostMaidens: return p.maidens;
                 case PerformanceCategory.MostCatches: return p.catches;
                 case PerformanceCategory.MostRunOuts: return p.runOuts;
                 case PerformanceCategory.MostStumpings: return p.stumpings;

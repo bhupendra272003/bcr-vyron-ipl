@@ -17,6 +17,7 @@ namespace IPLLegends.Franchise
         public string franchiseName;
         public string shortName;
         public string city;
+        public string ownerName;
         public string primaryColor = "#142B52";
         public string secondaryColor = "#F5B83D";
         public string logoAssetKey = "logos/default";
@@ -72,6 +73,9 @@ namespace IPLLegends.Franchise
         public long staffSalaryCommitment;
         public long operationsReserve;
         public long tournamentPrizeEarnings;
+        public long tradeWindowBonusRemaining;
+        public string tradeWindowBonusSeasonId;
+        public bool tradeWindowBonusGranted;
 
         public static FranchiseFinance Create(long startingBudget, long playerPurse, long operationsReserve)
         {

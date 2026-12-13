@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 using IPLLegends.Core;
+using IPLLegends.Application;
 using IPLLegends.Franchise;
 using IPLLegends.Players;
 using IPLLegends.Rules;
@@ -12,7 +13,7 @@ namespace IPLLegends.Persistence
 {
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 6;
+        private const int CurrentSchemaVersion = 7;
         private readonly string directory;
         public CareerSaveService(string rootDirectory = null)
         {
@@ -180,6 +181,17 @@ namespace IPLLegends.Persistence
                 (result.superOverSeries == null || IsUnconfiguredSuperOverSeries(result.superOverSeries));
         }
 
+        private static bool IsUnconfiguredAuctionSnapshot(AuctionRoomSnapshot snapshot)
+        {
+            // JsonUtility can materialize a null nested reference as an empty object.
+            // A valid auction always has at least two franchises and their squad checkpoints.
+            return snapshot != null && snapshot.schemaVersion == 1 &&
+                (snapshot.franchises == null || snapshot.franchises.Count == 0) &&
+                (snapshot.squads == null || snapshot.squads.Count == 0) &&
+                (snapshot.openLots == null || snapshot.openLots.Count == 0) &&
+                (snapshot.bidEvents == null || snapshot.bidEvents.Count == 0);
+        }
+
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -194,6 +206,34 @@ namespace IPLLegends.Persistence
             career.careerRewardLedger = TournamentRewardLedger.FromSnapshot(career.careerRewardLedger).ExportSnapshot();
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
+            // JsonUtility may deserialize an absent nested auction field as an empty object.
+            // Treat only a completely empty checkpoint as no active auction; partial/corrupt data
+            // remains subject to strict validation below.
+            if (IsUnconfiguredAuctionSnapshot(career.auction))
+                career.auction = null;
+
+            // Validate and canonicalize any in-progress auction by replaying its ordered bid log.
+            // Older career files have no auction field and migrate as an empty checkpoint.
+            if (career.auction != null)
+            {
+                int ownerIndex = career.auction.franchises == null ? -1 :
+                    career.auction.franchises.FindIndex(team => team != null &&
+                        string.Equals(team.franchiseId, career.franchise.franchiseId, StringComparison.Ordinal));
+                if (ownerIndex < 0)
+                    throw new InvalidDataException("Auction checkpoint does not contain the career owner's franchise.");
+
+                // CareerSave.franchise remains the owner-facing canonical record. Reconnect the
+                // checkpoint to it after JSON deserialization so purse changes stay in sync.
+                career.auction.franchises[ownerIndex] = career.franchise;
+                if (career.auction.squads == null)
+                    throw new InvalidDataException("Auction checkpoint has no squad collection.");
+                AuctionSquadSnapshot ownerSquad = career.auction.squads.Find(entry => entry != null &&
+                    string.Equals(entry.franchiseId, career.franchise.franchiseId, StringComparison.Ordinal));
+                if (ownerSquad == null || ownerSquad.players == null)
+                    throw new InvalidDataException("Auction checkpoint does not contain the career owner's squad.");
+                career.squad = new List<PlayerRecord>(ownerSquad.players);
+                career.auction = AuctionRoomService.RestoreSnapshot(career.auction).ExportSnapshot();
+            }
             career.squad = career.squad ?? new List<PlayerRecord>();
             // Unity JsonUtility can materialize an unconfigured nested reference as an empty
             // object when a null field is round-tripped. Treat only a truly untouched XI as

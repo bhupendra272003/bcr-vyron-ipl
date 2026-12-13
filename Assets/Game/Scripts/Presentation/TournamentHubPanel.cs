@@ -226,7 +226,17 @@ namespace IPLLegends.Presentation
 
         private static string FormatFixture(TournamentFixture fixture)
         {
-            string stage = fixture.stage.ToString().Replace("Qualifier", "Q");
+            string stage;
+            switch (fixture.stage)
+            {
+                case TournamentFixtureStage.Qualifier1: stage = "QUALIFIER 1"; break;
+                case TournamentFixtureStage.Qualifier2: stage = "QUALIFIER 2"; break;
+                case TournamentFixtureStage.SemiFinal1: stage = "SEMI-FINAL 1"; break;
+                case TournamentFixtureStage.SemiFinal2: stage = "SEMI-FINAL 2"; break;
+                case TournamentFixtureStage.Final: stage = "FINAL"; break;
+                case TournamentFixtureStage.Eliminator: stage = "LEGACY ELIMINATOR"; break;
+                default: stage = "LEAGUE"; break;
+            }
             string home = string.IsNullOrWhiteSpace(fixture.homeTeamId) ? "TBD" : fixture.homeTeamId;
             string away = string.IsNullOrWhiteSpace(fixture.awayTeamId) ? "TBD" : fixture.awayTeamId;
             return stage + " • " + fixture.fixtureId + " • " + home + " vs " + away +

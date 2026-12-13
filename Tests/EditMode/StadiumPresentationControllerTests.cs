@@ -42,7 +42,7 @@ namespace IPLLegends.Tests
         [Test]
         public void FranchiseSelectionAutomaticallyLoadsItsPrimaryHomeGround()
         {
-            string[] franchises = { "CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH" };
+            string[] franchises = { "RR", "MI", "CSK", "RCB", "SRH", "DC", "GT", "AG", "PBKS", "KKR" };
             GameObject host = new GameObject("M125_HomeGroundSelectionTestHost");
             try
             {
@@ -54,6 +54,11 @@ namespace IPLLegends.Tests
                     Assert.IsNotNull(selected, franchise);
                     Assert.AreEqual(franchise, selected.franchiseId);
                     Assert.IsTrue(selected.isPrimaryHomeGround, franchise + " must default to its primary home venue");
+                    if (franchise == "RR")
+                    {
+                        Assert.AreEqual("bcr-cricket-stadium", selected.stadiumId);
+                        Assert.AreEqual("Udaipur", selected.city);
+                    }
                 }
             }
             finally
@@ -69,9 +74,9 @@ namespace IPLLegends.Tests
             try
             {
                 StadiumPresentationController controller = host.AddComponent<StadiumPresentationController>();
-                Assert.IsTrue(controller.Configure("sawai-mansingh"));
+                Assert.IsTrue(controller.Configure("bcr-cricket-stadium"));
                 Assert.IsFalse(controller.Configure("not-a-real-venue"));
-                Assert.AreEqual("sawai-mansingh", controller.CurrentStadiumId);
+                Assert.AreEqual("bcr-cricket-stadium", controller.CurrentStadiumId);
                 Assert.IsNotNull(host.transform.Find("M125_GeneratedStadium"));
             }
             finally

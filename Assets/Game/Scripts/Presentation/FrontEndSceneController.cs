@@ -8,6 +8,7 @@ using IPLLegends.Franchise;
 using IPLLegends.Persistence;
 using IPLLegends.Players;
 using IPLLegends.Rules;
+using IPLLegends.Tournament;
 namespace IPLLegends.Presentation
 {
     public static class FrontEndMatchSetupPolicy
@@ -39,7 +40,7 @@ namespace IPLLegends.Presentation
         {
             return mode == GameMode.FranchiseAuction
                 ? "Build your franchise, manage its purse and assemble a squad through player signings."
-                : "Skip the auction and enter tournament play with a manually assembled team.";
+                : "Skip the auction. Choose a franchise, manage its squad and Playing XI, then play the offline tournament.";
         }
     }
 
@@ -65,14 +66,17 @@ namespace IPLLegends.Presentation
         private const string Setup = "IPLLegends_MatchSetup";
         private const string Preview = "IPLLegends_Match_Blockout";
         private static string selectedCareerId;
+        private static string selectedDirectTournamentSeasonId = "";
         private static int selectedOvers = 20;
         private static GameMode selectedGameMode = GameMode.FranchiseAuction;
         private bool showModeSelection;
+        private bool showGraphicsSettings;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
         private CareerSquadService squads;
         private PlayingXISelectionService playingXI;
+        private AuctionRoomPanel auctionPanel;
         private readonly List<string> selectedXiIds = new List<string>();
         private string xiCareerId = "";
         private string captainId = "", wicketKeeperId = "", openingStrikerId = "", openingNonStrikerId = "", openingBowlerId = "";
@@ -94,20 +98,42 @@ namespace IPLLegends.Presentation
                 Debug.LogError("Official BCRGroupLogo resource is missing from the front-end.", this);
             squads = new CareerSquadService(saves);
             playingXI = new PlayingXISelectionService(saves);
+            auctionPanel = GetComponent<AuctionRoomPanel>();
+            if (auctionPanel == null) auctionPanel = gameObject.AddComponent<AuctionRoomPanel>();
             Refresh();
             activeCareer = LoadSelectedCareer();
         }
         private bool showPlayerRegistration;
+        private bool showAuctionSetup;
+        private bool showDirectTradeWindow;
+        private readonly List<FranchiseBranding> auctionOpponents = new List<FranchiseBranding>();
+        private string tradePartnerCareerId = "";
+        private string tradePlayerId = "";
+        private string tradeOwnPlayerId = "";
+        private string tradeCashAdjustmentText = "0";
+        private string tradeFeeText = "1000000";
         private string lastRenderedPage = "";
         private static bool themeReady;
 
         private void Update()
         {
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (auctionPanel != null && auctionPanel.IsVisible)
+            {
+                auctionPanel.Hide();
+                message = "Returned to career management.";
+                return;
+            }
             string page = SceneManager.GetActiveScene().name;
             if (page == Teams && showPlayerRegistration)
             {
                 showPlayerRegistration = false;
+                message = "";
+                return;
+            }
+            if (page == Teams && showAuctionSetup)
+            {
+                showAuctionSetup = false;
                 message = "";
                 return;
             }
@@ -119,6 +145,8 @@ namespace IPLLegends.Presentation
         private static Texture2D panelTexture, buttonTexture, buttonHoverTexture, fieldTexture, accentTexture;
         private void OnGUI()
         {
+            // The auction panel owns the full interaction surface while active.
+            if (auctionPanel != null && auctionPanel.IsVisible) return;
             ApplyVisualTheme();
             Rect safe = Screen.safeArea;
             float left = safe.xMin + 12f;
@@ -131,7 +159,19 @@ namespace IPLLegends.Presentation
             {
                 scroll = Vector2.zero;
                 lastRenderedPage = page;
+                // Never carry a registration overlay across careers or game modes.
+                if (page != Teams)
+                {
+                    showPlayerRegistration = false;
+                    showAuctionSetup = false;
+                }
             }
+
+            // Direct Tournament is roster-complete by design. A stale UI flag must
+            // never expose the manual registration form in this mode.
+            CareerSave pageCareer = page == Teams ? SelectedCareer() : null;
+            if (pageCareer != null && pageCareer.gameMode == GameMode.DirectTournament)
+                showPlayerRegistration = false;
 
             // Fixed brand header; only the content region scrolls.
             Rect header = new Rect(frame.x, frame.y, frame.width, 104f);
@@ -153,6 +193,7 @@ namespace IPLLegends.Presentation
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
             else if (page == Teams && showPlayerRegistration) PlayerRegistrationScreen();
+            else if (page == Teams && showDirectTradeWindow) DirectTournamentTradeWindow();
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
             else StadiumPreview();
@@ -277,9 +318,18 @@ namespace IPLLegends.Presentation
         {
             CareerSave c = SelectedCareer();
             CareerSave latest = c == null ? null : saves.LoadCareer(c.careerId);
-            PlayingXIValidationResult xi = latest == null
-                ? new PlayingXIValidationResult()
-                : PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
+            if (latest == null)
+            {
+                message = "Select a valid franchise before continuing.";
+                return;
+            }
+            SquadCompositionResult squad = SquadCompositionPolicy.ValidateComplete(latest.squad);
+            if (!squad.IsValid)
+            {
+                message = "Complete a valid 18–25 player squad first: " + string.Join(" ", squad.Errors);
+                return;
+            }
+            PlayingXIValidationResult xi = PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
             if (xi.IsValid) SceneNavigator.Load(Setup);
             else message = "Save a valid Playing XI before continuing: " + string.Join(" ", xi.Errors);
         }
@@ -305,6 +355,28 @@ namespace IPLLegends.Presentation
             if (GUILayout.Button(showModeSelection ? "HIDE GAME MODES" : "NEW GAME", GUILayout.Height(52)))
                 showModeSelection = !showModeSelection;
             if (showModeSelection) ModeSelection();
+            GUILayout.Space(14);
+            if (GUILayout.Button(showGraphicsSettings ? "HIDE GRAPHICS SETTINGS" : "GRAPHICS SETTINGS", GUILayout.Height(46)))
+                showGraphicsSettings = !showGraphicsSettings;
+            if (showGraphicsSettings) RenderGraphicsSettings();
+        }
+
+        private void RenderGraphicsSettings()
+        {
+            GUILayout.Label("VISUAL QUALITY", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Choose a preset for your phone. High uses longer shadows and more detail; Low prioritizes smoother play and battery.");
+            MobileGraphicsPreset current = MobileGraphicsQuality.Current;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button((current == MobileGraphicsPreset.Low ? "✓ " : "") + "LOW", GUILayout.Height(48)))
+                MobileGraphicsQuality.Apply(MobileGraphicsPreset.Low);
+            if (GUILayout.Button((current == MobileGraphicsPreset.Balanced ? "✓ " : "") + "BALANCED", GUILayout.Height(48)))
+                MobileGraphicsQuality.Apply(MobileGraphicsPreset.Balanced);
+            if (GUILayout.Button((current == MobileGraphicsPreset.High ? "✓ " : "") + "HIGH", GUILayout.Height(48)))
+                MobileGraphicsQuality.Apply(MobileGraphicsPreset.High);
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Active preset: " + current + "  •  Target " +
+                (current == MobileGraphicsPreset.Low ? "30" : current == MobileGraphicsPreset.High ? "60" : "45") + " FPS");
+            GUILayout.Label("High preset may reduce frame rate or increase heat on entry-level devices.", FrontEndUiStyles.muted);
         }
         private void ModeSelection()
         {
@@ -330,11 +402,20 @@ namespace IPLLegends.Presentation
         {
             GUILayout.Label(FrontEndGameModePolicy.GetTitle(selectedGameMode), GUI.skin.box);
             GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
-            GUILayout.Label("Create a locally saved game", GUI.skin.box);
-            careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
-            shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
-            groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
-            if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
+            if (selectedGameMode == GameMode.DirectTournament)
+            {
+                GUILayout.Label("10 franchises • 18–25 players per squad • maximum 8 overseas • at least 1 Associate player • user-managed Playing XI", GUI.skin.box);
+                if (GUILayout.Button("CREATE DIRECT TOURNAMENT", GUILayout.Height(54)))
+                    CreateDirectTournament();
+            }
+            else
+            {
+                GUILayout.Label("Create a locally saved franchise", GUI.skin.box);
+                careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
+                shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
+                groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
+                if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
+            }
             GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box);
             if (careers.Count==0) GUILayout.Label("No saved careers yet.");
             foreach (var c in careers)
@@ -347,13 +428,66 @@ namespace IPLLegends.Presentation
         {
             GUILayout.Label("TEAM SELECTION");
             CareerSave c=SelectedCareer();
+            if (c == null && selectedGameMode == GameMode.DirectTournament &&
+                !string.IsNullOrWhiteSpace(selectedDirectTournamentSeasonId))
+            {
+                GUILayout.Label("CHOOSE YOUR FRANCHISE", GUI.skin.box);
+                GUILayout.Label("Select the team you want to manage before opening its squad and Playing XI.");
+                foreach (CareerSave team in careers)
+                {
+                    if (team == null || team.gameMode != GameMode.DirectTournament ||
+                        !string.Equals(team.seasonId, selectedDirectTournamentSeasonId, StringComparison.Ordinal) ||
+                        team.franchise == null || team.franchise.branding == null) continue;
+                    string label = team.franchise.branding.franchiseName + "  •  " +
+                        team.franchise.branding.city + "  •  " + team.franchise.branding.homeGroundName;
+                    if (GUILayout.Button(label, GUILayout.Height(54)))
+                    {
+                        selectedCareerId = team.careerId;
+                        activeCareer = team;
+                        opponentCareerId = "";
+                        showDirectTradeWindow = false;
+                        message = "Selected " + team.franchise.branding.franchiseName + ". Review its squad and Playing XI.";
+                    }
+                }
+                if (GUILayout.Button("BACK TO FRANCHISE HUB")) SceneNavigator.Load(Hub);
+                return;
+            }
             if (c==null) { GUILayout.Label("Select a valid saved career first."); if(GUILayout.Button("FRANCHISE HUB")) SceneNavigator.Load(Hub); return; }
             var b=c.franchise.branding;
             GUILayout.Label("YOUR FRANCHISE",GUI.skin.box); GUILayout.Label(b.franchiseName+" ("+b.shortName+")");
             GUILayout.Label("City: "+b.city+"   |   Home: "+b.homeGroundName);
             GUILayout.Label("Career: "+c.careerName);
-            RenderSquad(c);
-            RenderPlayingXI(c);
+            if (c.gameMode == GameMode.DirectTournament)
+            {
+                if (GUILayout.Button("OPEN PRE-SEASON TRADE WINDOW", GUILayout.Height(48))) showDirectTradeWindow = true;
+                GUILayout.Label("DIRECT TOURNAMENT — SQUAD MANAGEMENT", GUI.skin.box);
+                GUILayout.Label("Players: " + (c.squad == null ? 0 : c.squad.Count) +
+                    "  •  Playing XI: " + (c.playingXI == null || c.playingXI.playerIds == null ? 0 : c.playingXI.playerIds.Count) + "/11");
+                GUILayout.Label("Manage your selected franchise squad here. Keep 18–25 contracted players, no more than 8 overseas (including Associate players), and at least 1 Associate player. Set your Playing XI before continuing.");
+                GUILayout.Label("SELECT YOUR TEAM", GUI.skin.box);
+                foreach (CareerSave team in careers)
+                {
+                    if (team == null || team.gameMode != GameMode.DirectTournament ||
+                        !string.Equals(team.seasonId, c.seasonId, StringComparison.Ordinal) ||
+                        team.franchise == null || team.franchise.branding == null) continue;
+                    bool isSelected = team.careerId == c.careerId;
+                    if (GUILayout.Button((isSelected ? "✓ " : "") + team.franchise.branding.franchiseName,
+                        GUILayout.Height(42)))
+                    {
+                        selectedCareerId = team.careerId;
+                        activeCareer = team;
+                        opponentCareerId = "";
+                        c = team;
+                    }
+                }
+                RenderSquad(c);
+                RenderPlayingXI(c);
+            }
+            else
+            {
+                RenderSquad(c);
+                RenderPlayingXI(c);
+            }
             // The fixed bottom action bar owns the primary Continue button.
             if(GUILayout.Button("CHANGE CAREER")) SceneNavigator.Load(Hub);
         }
@@ -451,11 +585,16 @@ namespace IPLLegends.Presentation
         {
             List<PlayerRecord> options = new List<PlayerRecord>();
             foreach (PlayerRecord player in players)
-                if (!bowlingOnly || PlayingXISelectionPolicy.CanBowl(player)) options.Add(player);
+            {
+                if (bowlingOnly && (player == null || player.playerId == wicketKeeperId ||
+                    (player.condition != null && player.condition.injuryStatus == PlayerInjuryStatus.Injured)))
+                    continue;
+                options.Add(player);
+            }
             GUILayout.Label(label);
             if (options.Count == 0)
             {
-                GUILayout.Label(bowlingOnly ? "No available bowling-capable player selected." : "No selected players available.");
+                GUILayout.Label(bowlingOnly ? "Select a fit non-wicketkeeper from the Playing XI." : "No selected players available.");
                 return "";
             }
             string[] labels = new string[options.Count + 1];
@@ -482,6 +621,56 @@ namespace IPLLegends.Presentation
         private void RenderSquad(CareerSave career)
         {
             GUILayout.Space(10); GUILayout.Label("CAREER SQUAD  ("+(career.squad==null?0:career.squad.Count)+"/25)",GUI.skin.box);
+            if (career.gameMode == GameMode.FranchiseAuction)
+            {
+                if (career.auction != null)
+                {
+                    if (GUILayout.Button("RESUME SAVED PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                        ResumeSavedAuction(career);
+                }
+                else if (GUILayout.Button("SET UP NEW PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                {
+                    showAuctionSetup = !showAuctionSetup;
+                    message = "";
+                }
+
+                if (showAuctionSetup)
+                {
+                    GUILayout.BeginVertical(GUI.skin.box);
+                    GUILayout.Label("NEW OFFLINE AUCTION — UP TO 10 FRANCHISES", FrontEndUiStyles.sectionTitle);
+                    GUILayout.Label("Add custom AI opponents. These are game-created teams, not real IPL franchises.");
+                    EnsureDefaultAuctionOpponent();
+                    for (int i = 0; i < auctionOpponents.Count; i++)
+                    {
+                        FranchiseBranding opponent = auctionOpponents[i];
+                        GUILayout.BeginVertical(GUI.skin.box);
+                        GUILayout.Label("AI OPPONENT " + (i + 1), FrontEndUiStyles.sectionTitle);
+                        opponent.franchiseName = Field("Franchise name", opponent.franchiseName);
+                        opponent.shortName = Field("Short name (max 5)", opponent.shortName);
+                        opponent.city = Field("City", opponent.city);
+                        opponent.homeGroundId = Field("Ground ID", opponent.homeGroundId);
+                        opponent.homeGroundName = Field("Ground name", opponent.homeGroundName);
+                        opponent.homeGroundCity = opponent.city;
+                        if (auctionOpponents.Count > 1 &&
+                            GUILayout.Button("REMOVE THIS OPPONENT", FrontEndUiStyles.secondaryButton, GUILayout.Height(34f)))
+                        {
+                            auctionOpponents.RemoveAt(i);
+                            GUILayout.EndVertical();
+                            break;
+                        }
+                        GUILayout.EndVertical();
+                    }
+                    if (auctionOpponents.Count < AuctionRoomSetupService.MaximumFranchises - 1 &&
+                        GUILayout.Button("ADD AI OPPONENT +", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
+                        auctionOpponents.Add(CreateDefaultAuctionOpponent(auctionOpponents.Count + 1));
+                    GUILayout.Label("Total auction franchises: " + (auctionOpponents.Count + 1) + "/10");
+                    if (GUILayout.Button("CREATE AUCTION & OPEN ROOM", FrontEndUiStyles.primaryButton, GUILayout.Height(48f)))
+                        StartNewAuction(career);
+                    if (GUILayout.Button("CANCEL", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
+                        showAuctionSetup = false;
+                    GUILayout.EndVertical();
+                }
+            }
             List<PlayerRecord> squad=squads.GetSquad(career.careerId);
             if(squad.Count==0) GUILayout.Label("No players registered. Add players using verified roster information; entries are stored locally.");
             foreach(PlayerRecord player in squad)
@@ -499,6 +688,76 @@ namespace IPLLegends.Presentation
             { showPlayerRegistration = true; message = ""; }
             GUILayout.EndVertical();
         }
+        private void EnsureDefaultAuctionOpponent()
+        {
+            if (auctionOpponents.Count == 0)
+                auctionOpponents.Add(CreateDefaultAuctionOpponent(1));
+        }
+
+        private static FranchiseBranding CreateDefaultAuctionOpponent(int index)
+        {
+            string suffix = index.ToString();
+            return new FranchiseBranding
+            {
+                franchiseName = "AI Rivals " + suffix,
+                shortName = ("RIV" + suffix).Substring(0, Math.Min(5, ("RIV" + suffix).Length)),
+                city = "Rival City " + suffix,
+                homeGroundId = "rival-ground-" + suffix,
+                homeGroundName = "Rival Arena " + suffix,
+                homeGroundCity = "Rival City " + suffix
+            };
+        }
+
+        private void StartNewAuction(CareerSave career)
+        {
+            try
+            {
+                CareerSave latest = saves.LoadCareer(career.careerId);
+                if (latest == null || latest.franchise == null)
+                    throw new InvalidOperationException("The selected franchise career could not be loaded.");
+
+                AuctionRoomService room = AuctionRoomSetupService.CreateRoom(latest, auctionOpponents);
+                var autosave = new AuctionCareerAutosaveBridge(saves, latest, room);
+                auctionPanel.Initialize(room, autosave, latest.franchise.franchiseId);
+                if (!autosave.TrySaveNow())
+                    throw new InvalidOperationException("The new auction could not be saved: " + autosave.LastSaveError);
+
+                activeCareer = saves.LoadCareer(latest.careerId);
+                showAuctionSetup = false;
+                auctionPanel.Show();
+                message = "New auction created with one custom AI opponent. Add verified player lots to begin bidding.";
+            }
+            catch (Exception ex)
+            {
+                message = "Could not create auction: " + ex.Message;
+                Debug.LogException(ex, this);
+            }
+        }
+
+        private void ResumeSavedAuction(CareerSave career)
+        {
+            try
+            {
+                CareerSave latest = saves.LoadCareer(career.careerId);
+                if (latest == null || latest.auction == null)
+                {
+                    message = "No resumable auction checkpoint exists for this career.";
+                    return;
+                }
+                AuctionRoomService room = AuctionCareerAutosaveBridge.RestoreRoom(latest);
+                var autosave = new AuctionCareerAutosaveBridge(saves, latest, room);
+                auctionPanel.Initialize(room, autosave, latest.franchise.franchiseId);
+                activeCareer = latest;
+                auctionPanel.Show();
+                message = "Auction restored. Open lots and bids are ready.";
+            }
+            catch (Exception ex)
+            {
+                message = "Could not resume auction: " + ex.Message;
+                Debug.LogException(ex, this);
+            }
+        }
+
         private void AddPlayer(CareerSave career)
         {
             if (career == null)
@@ -546,6 +805,18 @@ namespace IPLLegends.Presentation
                 return;
             }
             GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
+            if (home.gameMode == GameMode.DirectTournament)
+            {
+                if (!home.directTradeWindowClosed)
+                {
+                    GUILayout.Label("The pre-season trade window must be closed before the tournament starts.");
+                    if (GUILayout.Button("RETURN TO TRADE WINDOW", GUILayout.Height(48))) { showDirectTradeWindow = true; SceneNavigator.Load(Teams); }
+                    return;
+                }
+                // Use the first scheduled league fixture for this team. Choosing an
+                // arbitrary saved team can skip the season schedule and desync standings.
+                opponentCareerId = FindScheduledTournamentOpponent(home);
+            }
             GUILayout.Label("INNINGS FORMAT");
             GUILayout.BeginHorizontal(); Format(5); Format(10); Format(20); GUILayout.EndHorizontal();
             MatchRuleset rules = FrontEndMatchSetupPolicy.CreateRuleset(selectedOvers);
@@ -560,37 +831,44 @@ namespace IPLLegends.Presentation
                 homeBatsFirst = false;
             GUILayout.EndHorizontal();
 
-            GUILayout.Space(12);
-            GUILayout.Label("SELECT LOCAL OPPONENT", GUI.skin.box);
-            int eligibleOpponents = 0;
-            foreach (CareerSave candidate in careers)
-            {
-                if (candidate == null || candidate.franchise == null ||
-                    candidate.careerId == home.careerId ||
-                    candidate.franchise.franchiseId == home.franchise.franchiseId)
-                    continue;
-                PlayingXIValidationResult validation =
-                    PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI);
-                if (!validation.IsValid) continue;
-                eligibleOpponents++;
-                bool selected = opponentCareerId == candidate.careerId;
-                if (GUILayout.Button((selected ? "✓ " : "") +
-                    candidate.franchise.branding.franchiseName + "  •  " + candidate.careerName,
-                    GUILayout.Height(42)))
-                    opponentCareerId = candidate.careerId;
-            }
-            if (eligibleOpponents == 0)
-                GUILayout.Label("No opponent career has a valid saved Playing XI yet. Create another local franchise and register its squad.");
-
             CareerSave opponent = careers.Find(x => x != null && x.careerId == opponentCareerId);
-            if (opponent != null)
+            if (home.gameMode == GameMode.DirectTournament)
             {
-                GUILayout.Label("OPPONENT: " + opponent.franchise.branding.franchiseName, GUI.skin.box);
-                GUILayout.Label("Both teams must have 11 valid contracted players and all five starting roles assigned.");
+                GUILayout.Label("DIRECT TOURNAMENT — AUTOMATIC OPPONENT", GUI.skin.box);
+                GUILayout.Label(opponent == null
+                    ? "No other valid team was found in this tournament save."
+                    : "Opponent: " + opponent.franchise.branding.franchiseName);
+                GUILayout.Label("Each franchise maintains its own squad and Playing XI. The selected team must have a valid saved XI.");
             }
             else
             {
-                GUILayout.Label("Choose a second saved career with a valid Playing XI.");
+                GUILayout.Space(12);
+                GUILayout.Label("SELECT LOCAL OPPONENT", GUI.skin.box);
+                int eligibleOpponents = 0;
+                foreach (CareerSave candidate in careers)
+                {
+                    if (candidate == null || candidate.franchise == null ||
+                        candidate.careerId == home.careerId ||
+                        candidate.franchise.franchiseId == home.franchise.franchiseId)
+                        continue;
+                    PlayingXIValidationResult validation =
+                        PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI);
+                    if (!validation.IsValid) continue;
+                    eligibleOpponents++;
+                    bool selected = opponentCareerId == candidate.careerId;
+                    if (GUILayout.Button((selected ? "✓ " : "") +
+                        candidate.franchise.branding.franchiseName + "  •  " + candidate.careerName,
+                        GUILayout.Height(42)))
+                        opponentCareerId = candidate.careerId;
+                }
+                if (eligibleOpponents == 0)
+                    GUILayout.Label("No opponent career has a valid saved Playing XI yet. Create another local franchise and register its squad.");
+                if (opponent != null)
+                {
+                    GUILayout.Label("OPPONENT: " + opponent.franchise.branding.franchiseName, GUI.skin.box);
+                    GUILayout.Label("Both teams must have 11 valid contracted players and all five starting roles assigned.");
+                }
+                else GUILayout.Label("Choose a second saved career with a valid Playing XI.");
             }
 
             MatchBootstrapResult preview = opponent == null
@@ -625,6 +903,184 @@ namespace IPLLegends.Presentation
         }
         private void Format(int value) { if(GUILayout.Button((selectedOvers==value?"✓ ":"")+value+" OVERS",GUILayout.Height(46))) selectedOvers=value; }
         private static string Field(string label,string value) { GUILayout.Label(label); return GUILayout.TextField(value??"",GUILayout.Height(34)); }
+        private string FindScheduledTournamentOpponent(CareerSave home)
+        {
+            if (home == null || home.tournament == null || home.franchise == null)
+                return string.Empty;
+            try
+            {
+                TournamentService tournament = TournamentService.FromSnapshot(home.tournament);
+                foreach (TournamentFixture fixture in tournament.Fixtures)
+                {
+                    if (fixture == null || fixture.stage != TournamentFixtureStage.League ||
+                        fixture.status != TournamentFixtureStatus.Scheduled)
+                        continue;
+                    string opponentId = fixture.homeTeamId == home.franchise.franchiseId
+                        ? fixture.awayTeamId
+                        : fixture.awayTeamId == home.franchise.franchiseId
+                            ? fixture.homeTeamId : string.Empty;
+                    if (string.IsNullOrWhiteSpace(opponentId)) continue;
+                    CareerSave opponent = careers.Find(candidate => candidate != null &&
+                        candidate.gameMode == GameMode.DirectTournament &&
+                        candidate.franchise != null &&
+                        candidate.franchise.franchiseId == opponentId &&
+                        string.Equals(candidate.seasonId, home.seasonId, StringComparison.Ordinal));
+                    if (opponent != null &&
+                        PlayingXISelectionPolicy.Validate(opponent, opponent.playingXI).IsValid)
+                        return opponent.careerId;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex, this);
+            }
+            return string.Empty;
+        }
+
+
+        private void DirectTournamentTradeWindow()
+        {
+            Refresh();
+            CareerSave buyer = SelectedCareer();
+            if (buyer == null || buyer.gameMode != GameMode.DirectTournament) { GUILayout.Label("Select a Direct Tournament team first."); return; }
+            if (buyer.directTradeWindowClosed)
+            {
+                GUILayout.Label("TRADE WINDOW CLOSED", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label("This season's pre-tournament trading period has ended.");
+                if (GUILayout.Button("BACK TO TEAM SELECTION")) showDirectTradeWindow = false;
+                return;
+            }
+            GUILayout.Label("PRE-SEASON TRADE WINDOW", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Trade reserve players before the first fixture. Players in either team's Playing XI are unavailable.");
+            GUILayout.Label("YOUR FRANCHISE • " + buyer.franchise.branding.franchiseName, GUI.skin.box);
+            GUILayout.Label("Squad: " + buyer.squad.Count + "/25 • Overseas: " + SquadCompositionPolicy.ValidateComplete(buyer.squad).OverseasPlayers + "/8 • Purse: " + buyer.franchise.finance.playerPurse.ToString("N0"));
+            GUILayout.Label("SELECT TRADE PARTNER", FrontEndUiStyles.fieldLabel);
+            foreach (CareerSave team in careers)
+            {
+                if (team == null || team.careerId == buyer.careerId || team.gameMode != GameMode.DirectTournament || team.seasonId != buyer.seasonId || team.franchise == null || team.franchise.branding == null || team.directTradeWindowClosed) continue;
+                bool selected = tradePartnerCareerId == team.careerId;
+                if (GUILayout.Button((selected ? "✓ " : "") + team.franchise.branding.franchiseName + " • " + team.squad.Count + " players", GUILayout.Height(42)))
+                { tradePartnerCareerId = team.careerId; tradePlayerId = ""; }
+            }
+            CareerSave seller = careers.Find(x => x != null && x.careerId == tradePartnerCareerId);
+            if (seller == null) { GUILayout.Label("Choose a franchise to view its available reserve players."); return; }
+            GUILayout.Label("YOUR AVAILABLE RESERVE PLAYERS", GUI.skin.box);
+            foreach (PlayerRecord ownPlayer in buyer.squad)
+            {
+                if (ownPlayer == null || ownPlayer.contract == null || !ownPlayer.contract.IsActive ||
+                    ownPlayer.contract.franchiseId != buyer.franchise.franchiseId ||
+                    (buyer.playingXI != null && buyer.playingXI.playerIds != null && buyer.playingXI.playerIds.Contains(ownPlayer.playerId))) continue;
+                bool ownChosen = tradeOwnPlayerId == ownPlayer.playerId;
+                if (GUILayout.Button((ownChosen ? "✓ " : "") + ownPlayer.displayName + " • " + ownPlayer.countryName + " (" + ownPlayer.countryCode + ") • " + ownPlayer.role, GUILayout.Height(42)))
+                    tradeOwnPlayerId = ownPlayer.playerId;
+            }
+            GUILayout.Label("AVAILABLE RESERVE PLAYERS — " + seller.franchise.branding.franchiseName, GUI.skin.box);
+            GUILayout.Label("Seller purse: " + seller.franchise.finance.playerPurse.ToString("N0") + " • Squad: " + seller.squad.Count + "/25");
+            int available = 0;
+            foreach (PlayerRecord player in seller.squad)
+            {
+                if (player == null || player.contract == null || !player.contract.IsActive || player.contract.franchiseId != seller.franchise.franchiseId || (seller.playingXI != null && seller.playingXI.playerIds != null && seller.playingXI.playerIds.Contains(player.playerId))) continue;
+                available++;
+                long value = Math.Max(100000L, player.contract.salary);
+                bool chosen = tradePlayerId == player.playerId;
+                if (GUILayout.Button((chosen ? "✓ " : "") + player.displayName + " • " + player.countryName + " (" + player.countryCode + ") • " + player.role + " • Indicative value " + value.ToString("N0"), GUILayout.Height(48)))
+                { tradePlayerId = player.playerId; tradeFeeText = value.ToString(); }
+            }
+            if (available == 0) GUILayout.Label("No eligible reserve players are available from this franchise.");
+            PlayerRecord ownSelectedPlayer = buyer.squad.Find(x => x != null && x.playerId == tradeOwnPlayerId);
+            PlayerRecord partnerSelectedPlayer = seller.squad.Find(x => x != null && x.playerId == tradePlayerId);
+            if (ownSelectedPlayer != null && partnerSelectedPlayer != null)
+            {
+                GUILayout.Label("PLAYER SWAP OFFER", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label(ownSelectedPlayer.displayName + " (" + ownSelectedPlayer.countryCode + ") ↔ " + partnerSelectedPlayer.displayName + " (" + partnerSelectedPlayer.countryCode + ")");
+                tradeCashAdjustmentText = Field("Cash adjustment paid by your team", tradeCashAdjustmentText);
+                if (GUILayout.Button("PROPOSE TWO-WAY PLAYER SWAP", GUILayout.Height(50)))
+                {
+                    long adjustment;
+                    if (!long.TryParse(tradeCashAdjustmentText, out adjustment) || adjustment < 0)
+                        message = "Enter a valid non-negative cash adjustment.";
+                    else
+                    {
+                        string error;
+                        if (PlayerTradeWindowService.TrySwap(buyer, ownSelectedPlayer.playerId, seller, partnerSelectedPlayer.playerId, adjustment, true, out error))
+                        {
+                            saves.SaveCareer(buyer); saves.SaveCareer(seller);
+                            message = "Player swap completed. Both squads and purses have been updated.";
+                            tradeOwnPlayerId = ""; tradePlayerId = ""; Refresh();
+                        }
+                        else message = error;
+                    }
+                }
+            }
+            PlayerRecord selectedPlayer = seller.squad.Find(x => x != null && x.playerId == tradePlayerId);
+            if (selectedPlayer != null)
+            {
+                GUILayout.Label("TRANSFER OFFER", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label("Player: " + selectedPlayer.displayName + " • " + selectedPlayer.countryName);
+                tradeFeeText = Field("Transfer fee / negotiated price", tradeFeeText);
+                if (GUILayout.Button("OFFER TRADE & TRANSFER PLAYER", GUILayout.Height(52)))
+                {
+                    long fee;
+                    if (!long.TryParse(tradeFeeText, out fee) || fee <= 0) message = "Enter a valid positive transfer fee.";
+                    else
+                    {
+                        string error;
+                        if (PlayerTradeWindowService.TryTrade(buyer, seller, selectedPlayer.playerId, fee, true, out error))
+                        {
+                            saves.SaveCareer(buyer); saves.SaveCareer(seller);
+                            message = selectedPlayer.displayName + " transferred successfully. Both team purses and squads have been updated.";
+                            Refresh(); tradePlayerId = "";
+                        }
+                        else message = error;
+                    }
+                }
+            }
+            GUILayout.Label("Rules: 18–25 players per squad • maximum 8 overseas including Associates • at least 1 Associate player • XI players may be traded, but both affected teams must reselect their XI.", FrontEndUiStyles.muted);
+            if (GUILayout.Button("CLOSE TRADE WINDOW & CONTINUE TO TEAM SELECTION", GUILayout.Height(52)))
+            {
+                CloseTradeWindowForSeason(buyer);
+                showDirectTradeWindow = false;
+                message = "Trade window closed for all franchises in this season.";
+            }
+        }
+
+        private void CloseTradeWindowForSeason(CareerSave selected)
+        {
+            if (selected == null) return;
+            foreach (CareerSave team in saves.ListCareers())
+            {
+                if (team == null || team.gameMode != GameMode.DirectTournament || !string.Equals(team.seasonId, selected.seasonId, StringComparison.Ordinal)) continue;
+                team.directTradeWindowClosed = true;
+                saves.SaveCareer(team);
+            }
+            Refresh();
+        }
+
+        private void CreateDirectTournament()
+        {
+            try
+            {
+                string tournamentKey = "SEASON-" + DateTime.UtcNow.ToString("yyyy");
+                var provisioning = new DirectTournamentProvisioningService(saves);
+                List<CareerSave> teams = provisioning.CreateOrLoad(tournamentKey);
+                if (teams == null || teams.Count < 2)
+                    throw new InvalidOperationException("The tournament needs at least two valid teams.");
+                selectedDirectTournamentSeasonId = teams[0].seasonId;
+                selectedCareerId = "";
+                selectedGameMode = GameMode.DirectTournament;
+                activeCareer = null;
+                opponentCareerId = "";
+                Refresh();
+                showDirectTradeWindow = false;
+                message = "Tournament created. Choose your franchise to manage its squad.";
+                SceneNavigator.Load(Teams);
+            }
+            catch (Exception ex)
+            {
+                message = "Could not create Direct Tournament: " + ex.Message;
+            }
+        }
+
         private void CreateCareer()
         {
             try {

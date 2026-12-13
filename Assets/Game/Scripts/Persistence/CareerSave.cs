@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using IPLLegends.Core;
+using IPLLegends.Application;
 using IPLLegends.Franchise;
 using IPLLegends.Players;
 using IPLLegends.Rules;
@@ -10,7 +11,7 @@ namespace IPLLegends.Persistence
     [Serializable]
     public sealed class CareerSave
     {
-        public int schemaVersion = 6;
+        public int schemaVersion = 7;
         public string careerId;
         public string careerName;
         public GameMode gameMode;
@@ -23,6 +24,8 @@ namespace IPLLegends.Persistence
         public PlayingXISelection playingXI;
         public PlayerPerformanceLedgerSnapshot seasonPerformance = new PlayerPerformanceLedgerSnapshot();
         public TournamentSnapshot tournament = new TournamentSnapshot();
+        public AuctionRoomSnapshot auction;
+        public bool directTradeWindowClosed;
         public TournamentRewardLedgerSnapshot careerRewardLedger = new TournamentRewardLedgerSnapshot();
         public MatchDeliveryEvent latestMatchDelivery;
         public MatchResult latestMatchResult;
@@ -36,7 +39,7 @@ namespace IPLLegends.Persistence
                 gameMode = gameMode, seasonId = seasonId == null ? string.Empty : seasonId.Trim(),
                 createdUtcTicks = now, modifiedUtcTicks = now, franchise = franchise,
                 squad = new List<PlayerRecord>(), playingXI = null, completedMilestones = new List<string>(),
-                seasonPerformance = new PlayerPerformanceLedgerSnapshot(), tournament = new TournamentSnapshot(),
+                seasonPerformance = new PlayerPerformanceLedgerSnapshot(), tournament = new TournamentSnapshot(), auction = null,
                 careerRewardLedger = new TournamentRewardLedgerSnapshot()
             };
         }

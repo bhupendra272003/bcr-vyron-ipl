@@ -8,6 +8,17 @@ namespace IPLLegends.Players
     public enum BowlingStyle { None, RightArmFast, LeftArmFast, RightArmMedium, LeftArmMedium, OffSpin, LegSpin, LeftArmOrthodox, Chinaman }
     public enum PlayerContractStatus { Unsigned, Active, Released, Expired }
     public enum PlayerInjuryStatus { Fit, ManagingInjury, Injured, Recovering }
+    public enum PlayerRosterVerificationStatus { UserProvided, SourceCited, ManuallyReviewed }
+
+    [Serializable]
+    public sealed class PlayerRosterProvenance
+    {
+        public string sourceName;
+        public string sourceUrl;
+        public string season;
+        public long importedUtcTicks;
+        public PlayerRosterVerificationStatus verificationStatus = PlayerRosterVerificationStatus.UserProvided;
+    }
 
     [Serializable]
     public sealed class PlayerAttributes
@@ -106,6 +117,7 @@ namespace IPLLegends.Players
         public PlayerCondition condition = new PlayerCondition();
         public PlayerContract contract = new PlayerContract();
         public List<string> secondaryRoles = new List<string>();
+        public PlayerRosterProvenance rosterProvenance;
         public long createdUtcTicks;
 
         public static PlayerRecord Create(string displayName, string countryCode, string countryName,

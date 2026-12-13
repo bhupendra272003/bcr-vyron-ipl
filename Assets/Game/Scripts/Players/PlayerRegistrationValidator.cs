@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace IPLLegends.Players
 {
@@ -9,10 +8,11 @@ namespace IPLLegends.Players
         public bool IsValid => Errors.Count == 0;
         public int SquadSize { get; internal set; }
         public int OverseasCount { get; internal set; }
+        public int AssociateCount { get; internal set; }
         public List<string> Errors { get; } = new List<string>();
     }
 
-    /// <summary>Validates a franchise squad against configurable selected-season limits.</summary>
+    /// <summary>Validates a growing squad, including the Associate slot reservation rule.</summary>
     public static class PlayerRegistrationValidator
     {
         public static PlayerRegistrationResult Validate(IEnumerable<PlayerRecord> players,
@@ -37,7 +37,10 @@ namespace IPLLegends.Players
                 if (!PlayerEligibilityPolicy.IsEligible(player.countryCode))
                     result.Errors.Add("Player " + player.displayName + " has a blocked or missing country code.");
                 else if (PlayerEligibilityPolicy.CountsAsOverseas(player.countryCode, domesticCountryCode))
+                {
                     result.OverseasCount++;
+                    if (PlayerEligibilityPolicy.IsAssociateCountry(player.countryCode)) result.AssociateCount++;
+                }
                 if (player.age < 16 || player.age > 50)
                     result.Errors.Add("Player " + player.displayName + " has an invalid age.");
                 if (player.contract != null && player.contract.status == PlayerContractStatus.Active &&
@@ -48,6 +51,9 @@ namespace IPLLegends.Players
                 result.Errors.Add("Squad exceeds the maximum size of " + maximumSquadSize + ".");
             if (result.OverseasCount > maximumOverseasPlayers)
                 result.Errors.Add("Squad exceeds the overseas-player limit of " + maximumOverseasPlayers + ".");
+            // Reserve the final overseas slot for an Associate player until one is signed.
+            if (result.OverseasCount >= maximumOverseasPlayers && result.AssociateCount == 0)
+                result.Errors.Add("An Associate-nation player is compulsory. The final overseas slot is reserved for an Associate player.");
             return result;
         }
     }

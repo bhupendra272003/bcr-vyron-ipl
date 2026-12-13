@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace IPLLegends.Tournament
 {
-    public enum TournamentFixtureStage { League, Qualifier1, Eliminator, Qualifier2, Final }
+    public enum TournamentFixtureStage { League, Qualifier1, Eliminator, Qualifier2, Final, SemiFinal1, SemiFinal2 }
     public enum TournamentFixtureStatus { Scheduled, Completed, NoResult }
 
     [Serializable]
@@ -72,6 +72,8 @@ namespace IPLLegends.Tournament
         public string qualifierOneLoser;
         public string eliminatorWinner;
         public string qualifierTwoWinner;
+        public string semiFinalOneWinner;
+        public string semiFinalTwoWinner;
         public List<string> teamIds = new List<string>();
         public List<TournamentFixture> fixtures = new List<TournamentFixture>();
         public List<TournamentStanding> standings = new List<TournamentStanding>();

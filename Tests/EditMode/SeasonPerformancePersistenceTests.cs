@@ -49,7 +49,7 @@ namespace IPLLegends.Tests
             var loaded = saves.LoadCareer(career.careerId);
             var restored = PlayerPerformanceLedger.FromSnapshot(loaded.seasonPerformance);
             var award = PlayerAwardEngine.GetPlayerOfTheTournament(restored);
-            Assert.AreEqual(3, loaded.schemaVersion); Assert.AreEqual("player-1", award.playerId);
+            Assert.AreEqual(7, loaded.schemaVersion); Assert.AreEqual("player-1", award.playerId);
             Assert.AreEqual(6, restored.GetTournamentPlayerTotals().Find(p => p.playerId == "player-1").runs);
         }
 
@@ -67,7 +67,7 @@ namespace IPLLegends.Tests
             File.WriteAllText(Path.Combine(directory, "career_" + career.careerId + ".json"), JsonUtility.ToJson(career));
 
             var migrated = saves.LoadCareer(career.careerId);
-            Assert.AreEqual(3, migrated.schemaVersion);
+            Assert.AreEqual(7, migrated.schemaVersion);
             Assert.IsNotNull(migrated.seasonPerformance);
             Assert.AreEqual("Legacy XI", migrated.franchise.branding.franchiseName);
         }

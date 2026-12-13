@@ -26,7 +26,7 @@ namespace IPLLegends.Tests
             players = new List<PlayerRecord>();
             for (int i=0;i<11;i++)
             {
-                PlayerRole role = i==0 ? PlayerRole.WicketKeeperBatter : (i>=8 ? PlayerRole.Bowler : PlayerRole.Batter);
+                PlayerRole role = i==0 ? PlayerRole.WicketKeeperBatter : (i>=6 ? PlayerRole.Bowler : PlayerRole.Batter);
                 PlayerRecord p = PlayerRecord.Create("Player "+i, "IND", "India", 24, role);
                 p.contract = PlayerContract.Create(franchise.franchiseId, 1000, 1);
                 players.Add(p);
@@ -76,6 +76,41 @@ namespace IPLLegends.Tests
             PlayingXISelection s=Valid();
             for(int i=0;i<5;i++){players[i].countryCode="AUS";players[i].countryName="Australia";}
             Assert.IsFalse(PlayingXISelectionPolicy.Validate(career,s).IsValid);
+        }
+
+        [Test]
+        public void RequiresAtLeastFiveBowlingOptions()
+        {
+            PlayingXISelection selection = Valid();
+            players[10].role = PlayerRole.Batter;
+            players[10].attributes.bowling = 50;
+            PlayingXIValidationResult result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsFalse(result.IsValid);
+            Assert.IsTrue(result.Errors.Exists(e => e.Contains("at least five bowling options")));
+        }
+
+        [Test]
+        public void PartTimeBowlerCountsWhenStyleAndAbilityAreRecorded()
+        {
+            PlayingXISelection selection = Valid();
+            players[10].role = PlayerRole.Batter;
+            players[10].bowlingStyle = BowlingStyle.RightArmMedium;
+            players[10].attributes.bowling = 50;
+            PlayingXIValidationResult result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsTrue(result.IsValid, string.Join(" ", result.Errors));
+        }
+
+        [Test]
+        public void BatterMayOpenBowlingButWicketkeeperMayNot()
+        {
+            PlayingXISelection selection = Valid();
+            selection.openingBowlerId = players[3].playerId;
+            PlayingXIValidationResult result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsTrue(result.IsValid, string.Join(" ", result.Errors));
+            selection.openingBowlerId = players[0].playerId;
+            result = PlayingXISelectionPolicy.Validate(career, selection);
+            Assert.IsFalse(result.IsValid);
+            Assert.IsTrue(result.Errors.Exists(e => e.Contains("Opening bowler")));
         }
 
         [Test]

@@ -12,7 +12,7 @@ namespace IPLLegends.Presentation
     [DisallowMultipleComponent]
     public sealed class StadiumPresentationController : MonoBehaviour
     {
-        [SerializeField] private string stadiumId = "sawai-mansingh";
+        [SerializeField] private string stadiumId = "bcr-cricket-stadium";
         [SerializeField, Min(24)] private int ringSegments = 64;
         private const string GeneratedRootName = "M125_GeneratedStadium";
         private GameObject generatedRoot;
@@ -61,6 +61,16 @@ namespace IPLLegends.Presentation
                 if (venue.isPrimaryHomeGround) return Configure(venue.stadiumId);
             return Configure(venues[0].stadiumId);
         }
+
+        public bool ConfigureForFranchise(FranchiseBranding branding)
+        {
+            if (branding == null) return false;
+            if (!string.IsNullOrWhiteSpace(branding.shortName))
+                return ConfigureForFranchise(branding.shortName);
+            return !string.IsNullOrWhiteSpace(branding.homeGroundId) && Configure(branding.homeGroundId);
+        }
+
+
 
         public bool Configure(string requestedStadiumId)
         {
@@ -238,7 +248,7 @@ namespace IPLLegends.Presentation
                 case "MI": return new Color(0.12f, 0.32f, 0.75f);
                 case "RCB": return new Color(0.72f, 0.12f, 0.16f);
                 case "KKR": return new Color(0.35f, 0.27f, 0.62f);
-                case "RR": return new Color(0.83f, 0.48f, 0.68f);
+                case "RR": return new Color(0.72f, 0.58f, 0.28f); // Antique gold for Rajputana Royals.
                 case "SRH": return new Color(0.92f, 0.34f, 0.12f);
                 case "DC": return new Color(0.15f, 0.35f, 0.78f);
                 case "GT": return new Color(0.20f, 0.25f, 0.38f);
