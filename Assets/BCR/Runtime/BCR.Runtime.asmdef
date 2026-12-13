@@ -2,7 +2,7 @@
   "name": "BCR.Runtime",
   "rootNamespace": "BCR.IPL",
   "references": [
-    "Unity.ugui"
+    "UnityEngine.UI"
   ],
   "autoReferenced": true
 }
