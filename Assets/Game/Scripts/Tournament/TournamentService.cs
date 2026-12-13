@@ -244,20 +244,27 @@ namespace IPLLegends.Tournament
             List<TournamentStanding> table = GetPointsTable();
             if (table.Count != RequiredTeamCount)
                 throw new InvalidOperationException("The league points table is incomplete; playoffs cannot be generated.");
+            // Top-six playoff: Q1 = 3rd vs 5th; Q2 = 4th vs 6th.
+            // The top two enter the semi-finals directly after the qualifiers.
             data.fixtures.Add(new TournamentFixture
             {
                 fixtureId = "Q1", roundNumber = 19, stage = TournamentFixtureStage.Qualifier1,
-                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[0].teamId, awayTeamId = table[1].teamId
+                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[2].teamId, awayTeamId = table[4].teamId
             });
             data.fixtures.Add(new TournamentFixture
             {
-                fixtureId = "ELIM", roundNumber = 19, stage = TournamentFixtureStage.Eliminator,
-                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[2].teamId, awayTeamId = table[3].teamId
+                fixtureId = "Q2", roundNumber = 19, stage = TournamentFixtureStage.Qualifier2,
+                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[3].teamId, awayTeamId = table[5].teamId
             });
             data.fixtures.Add(new TournamentFixture
             {
-                fixtureId = "Q2", roundNumber = 20, stage = TournamentFixtureStage.Qualifier2,
-                status = TournamentFixtureStatus.Scheduled
+                fixtureId = "SF1", roundNumber = 20, stage = TournamentFixtureStage.SemiFinal1,
+                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[0].teamId
+            });
+            data.fixtures.Add(new TournamentFixture
+            {
+                fixtureId = "SF2", roundNumber = 20, stage = TournamentFixtureStage.SemiFinal2,
+                status = TournamentFixtureStatus.Scheduled, homeTeamId = table[1].teamId
             });
             data.fixtures.Add(new TournamentFixture
             {
@@ -345,17 +352,19 @@ namespace IPLLegends.Tournament
             {
                 case TournamentFixtureStage.Qualifier1:
                     data.qualifierOneWinner = winnerTeamId;
-                    data.qualifierOneLoser = loser;
-                    UpdatePlayoffSlot("Q2", true, data.qualifierOneLoser);
-                    UpdatePlayoffSlot("FINAL", true, data.qualifierOneWinner);
-                    break;
-                case TournamentFixtureStage.Eliminator:
-                    data.eliminatorWinner = winnerTeamId;
-                    UpdatePlayoffSlot("Q2", false, data.eliminatorWinner);
+                    UpdatePlayoffSlot("SF1", false, winnerTeamId);
                     break;
                 case TournamentFixtureStage.Qualifier2:
                     data.qualifierTwoWinner = winnerTeamId;
-                    UpdatePlayoffSlot("FINAL", false, data.qualifierTwoWinner);
+                    UpdatePlayoffSlot("SF2", false, winnerTeamId);
+                    break;
+                case TournamentFixtureStage.SemiFinal1:
+                    data.semiFinalOneWinner = winnerTeamId;
+                    UpdatePlayoffSlot("FINAL", true, winnerTeamId);
+                    break;
+                case TournamentFixtureStage.SemiFinal2:
+                    data.semiFinalTwoWinner = winnerTeamId;
+                    UpdatePlayoffSlot("FINAL", false, winnerTeamId);
                     break;
                 case TournamentFixtureStage.Final:
                     data.championTeamId = winnerTeamId;
