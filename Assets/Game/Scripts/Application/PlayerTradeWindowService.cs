@@ -66,8 +66,6 @@ namespace IPLLegends.Application
                 return Fail("The buying team does not have enough purse plus trade-window allowance.", out error);
             PlayerRecord player = FindContractedPlayer(seller, playerId, out error);
             if (player == null) return false;
-            if (IsInPlayingXI(seller.playingXI, playerId))
-                return Fail("Only a non-playing/reserve player can be transferred.", out error);
             if (buyer.squad.Exists(p => p != null && p.playerId == playerId))
                 return Fail("The buying team already has this player.", out error);
             if (buyer.squad.Count >= MaximumSquadSize)
@@ -81,10 +79,14 @@ namespace IPLLegends.Application
                 return Fail("The buying team's squad would violate squad composition rules.", out error);
             if (!SquadCompositionPolicy.ValidateComplete(sellerAfter).IsValid)
                 return Fail("The selling team's squad would violate squad composition rules.", out error);
+            if (!TryPayTradeFee(buyer, transferFee))
+                return Fail("The buying team no longer has enough available trade budget.", out error);
             seller.squad.Remove(player);
             buyer.squad.Add(player);
             player.contract.franchiseId = buyer.franchise.franchiseId;
-            if (!TryPayTradeFee(buyer, transferFee)) throw new InvalidOperationException("Trade budget changed during validation.");
+            // Any saved XI may now contain a transferred player; require both teams to confirm a fresh XI.
+            buyer.playingXI = null;
+            seller.playingXI = null;
             seller.franchise.finance.playerPurse += transferFee;
             return true;
         }
@@ -102,9 +104,8 @@ namespace IPLLegends.Application
             if (playerA == null) return false;
             PlayerRecord playerB = FindContractedPlayer(teamB, playerBId, out error);
             if (playerB == null) return false;
-            if (playerAId == playerBId || IsInPlayingXI(teamA.playingXI, playerAId) ||
-                IsInPlayingXI(teamB.playingXI, playerBId))
-                return Fail("Both players must be different non-playing/reserve players.", out error);
+            if (playerAId == playerBId)
+                return Fail("A player cannot be swapped with themselves.", out error);
             var aAfter = new List<PlayerRecord>(teamA.squad);
             var bAfter = new List<PlayerRecord>(teamB.squad);
             aAfter.Remove(playerA); aAfter.Add(playerB);
@@ -112,11 +113,15 @@ namespace IPLLegends.Application
             if (!SquadCompositionPolicy.ValidateComplete(aAfter).IsValid ||
                 !SquadCompositionPolicy.ValidateComplete(bAfter).IsValid)
                 return Fail("The proposed swap would violate a squad size or nationality limit.", out error);
+            if (!TryPayTradeFee(teamA, cashAdjustment))
+                return Fail("The paying team no longer has enough available trade budget.", out error);
             teamA.squad.Remove(playerA); teamB.squad.Remove(playerB);
             teamA.squad.Add(playerB); teamB.squad.Add(playerA);
             playerA.contract.franchiseId = teamB.franchise.franchiseId;
             playerB.contract.franchiseId = teamA.franchise.franchiseId;
-            if (!TryPayTradeFee(teamA, cashAdjustment)) throw new InvalidOperationException("Trade budget changed during validation.");
+            // Swapped players may be in either saved XI; both teams must reselect it.
+            teamA.playingXI = null;
+            teamB.playingXI = null;
             teamB.franchise.finance.playerPurse += cashAdjustment;
             return true;
         }
@@ -161,10 +166,6 @@ namespace IPLLegends.Application
             return career != null && career.gameMode == GameMode.DirectTournament &&
                 career.franchise != null && career.franchise.finance != null &&
                 !string.IsNullOrWhiteSpace(career.franchise.franchiseId);
-        }
-        private static bool IsInPlayingXI(PlayingXISelection xi, string playerId)
-        {
-            return xi != null && xi.playerIds != null && xi.playerIds.Contains(playerId);
         }
         private static bool Fail(string message, out string error) { error = message; return false; }
     }
