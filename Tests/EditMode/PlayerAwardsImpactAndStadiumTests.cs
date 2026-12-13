@@ -230,7 +230,7 @@ namespace IPLLegends.Tests
         }
 
         [Test]
-        public void StadiumCatalogHasTenPrimaryAndSeason2026HasThirteenHomeAssignments()
+        public void StadiumCatalogHasTenPrimaryAndSeason2026HasTenHomeAssignments()
         {
             int primary = 0;
             foreach (var stadium in IPLStadiumCatalog.All) if (stadium.isPrimaryHomeGround) primary++;
