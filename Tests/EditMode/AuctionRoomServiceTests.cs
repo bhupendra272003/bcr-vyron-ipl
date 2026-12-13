@@ -165,6 +165,26 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void AiBiddingSkipsLotWhenPurseIsReservedByAnotherOpenLot()
+        {
+            FranchiseRecord human = Team("HUMAN", 10000000L);
+            FranchiseRecord ai = Team("AI", 1000000L);
+            var room = new AuctionRoomService(new[] { human, ai },
+                new Dictionary<string, List<PlayerRecord>>());
+            AuctionLot committed = room.OpenLot("AI-COMMITTED",
+                PlayerRecord.Create("Committed player", "IND", "India", 24, PlayerRole.Batter), 1000000L);
+            AuctionLot next = room.OpenLot("AI-NEXT",
+                PlayerRecord.Create("Next player", "IND", "India", 25, PlayerRole.Bowler), 500000L);
+
+            Assert.IsTrue(room.PlaceHumanBid(committed, ai.franchiseId, 1000000L).accepted);
+            IReadOnlyList<AuctionBidResult> results = room.RunAiBidding(next, human.franchiseId);
+
+            Assert.AreEqual(0, results.Count);
+            Assert.AreEqual(0L, next.currentBid);
+            Assert.AreEqual(0L, room.GetAvailablePurseForBid(ai.franchiseId, next.lotId));
+        }
+
+        [Test]
         public void OverseasLimitRequiresAssociatePlayerInSquad()
         {
             FranchiseRecord a = Team("A", 10000000L);
