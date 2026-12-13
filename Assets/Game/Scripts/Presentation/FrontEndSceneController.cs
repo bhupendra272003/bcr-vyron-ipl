@@ -102,6 +102,8 @@ namespace IPLLegends.Presentation
         private bool showDirectTradeWindow;
         private string tradePartnerCareerId = "";
         private string tradePlayerId = "";
+        private string tradeOwnPlayerId = "";
+        private string tradeCashAdjustmentText = "0";
         private string tradeFeeText = "1000000";
         private string lastRenderedPage = "";
         private static bool themeReady;
@@ -777,6 +779,16 @@ namespace IPLLegends.Presentation
             }
             CareerSave seller = careers.Find(x => x != null && x.careerId == tradePartnerCareerId);
             if (seller == null) { GUILayout.Label("Choose a franchise to view its available reserve players."); return; }
+            GUILayout.Label("YOUR AVAILABLE RESERVE PLAYERS", GUI.skin.box);
+            foreach (PlayerRecord ownPlayer in buyer.squad)
+            {
+                if (ownPlayer == null || ownPlayer.contract == null || !ownPlayer.contract.IsActive ||
+                    ownPlayer.contract.franchiseId != buyer.franchise.franchiseId ||
+                    (buyer.playingXI != null && buyer.playingXI.playerIds != null && buyer.playingXI.playerIds.Contains(ownPlayer.playerId))) continue;
+                bool ownChosen = tradeOwnPlayerId == ownPlayer.playerId;
+                if (GUILayout.Button((ownChosen ? "✓ " : "") + ownPlayer.displayName + " • " + ownPlayer.countryName + " (" + ownPlayer.countryCode + ") • " + ownPlayer.role, GUILayout.Height(42)))
+                    tradeOwnPlayerId = ownPlayer.playerId;
+            }
             GUILayout.Label("AVAILABLE RESERVE PLAYERS — " + seller.franchise.branding.franchiseName, GUI.skin.box);
             GUILayout.Label("Seller purse: " + seller.franchise.finance.playerPurse.ToString("N0") + " • Squad: " + seller.squad.Count + "/25");
             int available = 0;
@@ -790,6 +802,31 @@ namespace IPLLegends.Presentation
                 { tradePlayerId = player.playerId; tradeFeeText = value.ToString(); }
             }
             if (available == 0) GUILayout.Label("No eligible reserve players are available from this franchise.");
+            PlayerRecord ownSelectedPlayer = buyer.squad.Find(x => x != null && x.playerId == tradeOwnPlayerId);
+            PlayerRecord partnerSelectedPlayer = seller.squad.Find(x => x != null && x.playerId == tradePlayerId);
+            if (ownSelectedPlayer != null && partnerSelectedPlayer != null)
+            {
+                GUILayout.Label("PLAYER SWAP OFFER", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label(ownSelectedPlayer.displayName + " (" + ownSelectedPlayer.countryCode + ") ↔ " + partnerSelectedPlayer.displayName + " (" + partnerSelectedPlayer.countryCode + ")");
+                tradeCashAdjustmentText = Field("Cash adjustment paid by your team", tradeCashAdjustmentText);
+                if (GUILayout.Button("PROPOSE TWO-WAY PLAYER SWAP", GUILayout.Height(50)))
+                {
+                    long adjustment;
+                    if (!long.TryParse(tradeCashAdjustmentText, out adjustment) || adjustment < 0)
+                        message = "Enter a valid non-negative cash adjustment.";
+                    else
+                    {
+                        string error;
+                        if (PlayerTradeWindowService.TrySwap(buyer, ownSelectedPlayer.playerId, seller, partnerSelectedPlayer.playerId, adjustment, true, out error))
+                        {
+                            saves.SaveCareer(buyer); saves.SaveCareer(seller);
+                            message = "Player swap completed. Both squads and purses have been updated.";
+                            tradeOwnPlayerId = ""; tradePlayerId = ""; Refresh();
+                        }
+                        else message = error;
+                    }
+                }
+            }
             PlayerRecord selectedPlayer = seller.squad.Find(x => x != null && x.playerId == tradePlayerId);
             if (selectedPlayer != null)
             {
