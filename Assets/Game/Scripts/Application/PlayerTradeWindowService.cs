@@ -13,6 +13,38 @@ namespace IPLLegends.Application
         public const int MaximumSquadSize = 25;
         public const int MaximumOverseasPlayers = 8;
         public const int MaximumOverseasMatchPlayers = 4;
+        public const long FullSquadTradeWindowBonus = 20000000L;
+
+        public static long PrepareTradeWindow(CareerSave career)
+        {
+            if (career == null || career.gameMode != GameMode.DirectTournament || career.franchise == null || career.franchise.finance == null || career.squad == null || career.squad.Count != MaximumSquadSize || string.IsNullOrWhiteSpace(career.seasonId)) return 0L;
+            var finance = career.franchise.finance;
+            if (!string.Equals(finance.tradeWindowBonusSeasonId, career.seasonId, StringComparison.Ordinal))
+            {
+                finance.tradeWindowBonusSeasonId = career.seasonId;
+                finance.tradeWindowBonusRemaining = FullSquadTradeWindowBonus;
+            }
+            return finance.tradeWindowBonusRemaining;
+        }
+
+        public static long GetAvailableTradeWindowBudget(CareerSave career)
+        {
+            if (career == null || career.franchise == null || career.franchise.finance == null) return 0L;
+            PrepareTradeWindow(career);
+            return career.franchise.finance.playerPurse + career.franchise.finance.tradeWindowBonusRemaining;
+        }
+
+        private static bool TryPayTradeFee(CareerSave buyer, long amount)
+        {
+            PrepareTradeWindow(buyer);
+            var finance = buyer.franchise.finance;
+            long bonusUsed = Math.Min(finance.tradeWindowBonusRemaining, amount);
+            long purseUsed = amount - bonusUsed;
+            if (purseUsed > finance.playerPurse) return false;
+            finance.tradeWindowBonusRemaining -= bonusUsed;
+            finance.playerPurse -= purseUsed;
+            return true;
+        }
 
         public static bool TryTrade(CareerSave buyer, CareerSave seller, string playerId,
             long transferFee, bool tradeWindowOpen, out string error)
@@ -21,8 +53,8 @@ namespace IPLLegends.Application
             if (!tradeWindowOpen) return Fail("The Direct Tournament trade window is closed.", out error);
             if (!AreValidTradeTeams(buyer, seller, out error)) return false;
             if (transferFee <= 0) return Fail("Transfer fee must be greater than zero.", out error);
-            if (buyer.franchise.finance.playerPurse < transferFee)
-                return Fail("The buying team does not have enough purse remaining.", out error);
+            if (GetAvailableTradeWindowBudget(buyer) < transferFee)
+                return Fail("The buying team does not have enough purse plus trade-window allowance.", out error);
             PlayerRecord player = FindContractedPlayer(seller, playerId, out error);
             if (player == null) return false;
             if (IsInPlayingXI(seller.playingXI, playerId))
@@ -45,7 +77,7 @@ namespace IPLLegends.Application
             seller.squad.Remove(player);
             buyer.squad.Add(player);
             player.contract.franchiseId = buyer.franchise.franchiseId;
-            buyer.franchise.finance.playerPurse -= transferFee;
+            if (!TryPayTradeFee(buyer, transferFee)) throw new InvalidOperationException("Trade budget changed during validation.");
             seller.franchise.finance.playerPurse += transferFee;
             return true;
         }
@@ -58,8 +90,8 @@ namespace IPLLegends.Application
             if (!tradeWindowOpen) return Fail("The Direct Tournament trade window is closed.", out error);
             if (!AreValidTradeTeams(teamA, teamB, out error)) return false;
             if (cashAdjustment < 0) return Fail("Cash adjustment cannot be negative.", out error);
-            if (teamA.franchise.finance.playerPurse < cashAdjustment)
-                return Fail("The paying team does not have enough purse remaining.", out error);
+            if (GetAvailableTradeWindowBudget(teamA) < cashAdjustment)
+                return Fail("The paying team does not have enough purse plus trade-window allowance.", out error);
             PlayerRecord playerA = FindContractedPlayer(teamA, playerAId, out error);
             if (playerA == null) return false;
             PlayerRecord playerB = FindContractedPlayer(teamB, playerBId, out error);
@@ -80,7 +112,7 @@ namespace IPLLegends.Application
             teamA.squad.Add(playerB); teamB.squad.Add(playerA);
             playerA.contract.franchiseId = teamB.franchise.franchiseId;
             playerB.contract.franchiseId = teamA.franchise.franchiseId;
-            teamA.franchise.finance.playerPurse -= cashAdjustment;
+            if (!TryPayTradeFee(teamA, cashAdjustment)) throw new InvalidOperationException("Trade budget changed during validation.");
             teamB.franchise.finance.playerPurse += cashAdjustment;
             return true;
         }
