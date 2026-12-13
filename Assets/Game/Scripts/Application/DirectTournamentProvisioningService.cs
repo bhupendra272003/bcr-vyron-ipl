@@ -16,7 +16,7 @@ namespace IPLLegends.Application
     public sealed class DirectTournamentProvisioningService
     {
         public const int DefaultTeamCount = 10;
-        public const int SquadSize = 15;
+        public const int SquadSize = 18;
         private const long StartingBudget = 1000000000L;
         private const long PlayerPurse = 800000000L;
         private const long OperationsReserve = 100000000L;
@@ -85,7 +85,7 @@ namespace IPLLegends.Application
 
                 if (career.squad == null || career.squad.Count == 0)
                     SeedSquad(career, i);
-                if (career.squad.Count < 11)
+                if (career.squad.Count < SquadSize)
                     throw new InvalidOperationException(seed.Name + " has fewer than 11 players; refusing to start an invalid tournament.");
 
                 if (!PlayingXISelectionPolicy.Validate(career, career.playingXI).IsValid)
@@ -138,8 +138,8 @@ namespace IPLLegends.Application
                 string name = "Club " + (teamIndex + 1) + " Player " + (i + 1);
                 string[] reserveCodes = { "NEP", "NED", "SCO", "USA" };
                 string[] reserveCountries = { "Nepal", "Netherlands", "Scotland", "United States" };
-                string countryCode = i >= 11 ? reserveCodes[i - 11] : "IND";
-                string countryName = i >= 11 ? reserveCountries[i - 11] : "India";
+                string countryCode = i >= 14 ? reserveCodes[i - 14] : "IND";
+                string countryName = i >= 14 ? reserveCountries[i - 14] : "India";
                 PlayerRecord player = PlayerRecord.Create(name, countryCode, countryName, 19 + (i % 14), role);
                 player.contract = PlayerContract.Create(career.franchise.franchiseId, 1000000L + (i * 100000L), 1);
                 player.attributes.batting = role == PlayerRole.Bowler ? 48 : 65;
