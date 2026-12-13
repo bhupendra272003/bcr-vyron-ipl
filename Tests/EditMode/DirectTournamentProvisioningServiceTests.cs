@@ -56,6 +56,8 @@ namespace IPLLegends.Tests
             }
             Assert.AreEqual("C&R Group", teams.Single(t => t.franchise.branding.shortName == "RR").franchise.branding.ownerName);
             Assert.AreEqual("Adani Group", teams.Single(t => t.franchise.branding.shortName == "AG").franchise.branding.ownerName);
+            Assert.AreEqual("bcr-cricket-stadium", teams.Single(t => t.franchise.branding.shortName == "RR").franchise.branding.homeGroundId);
+            Assert.AreEqual("barsapara", teams.Single(t => t.franchise.branding.shortName == "AG").franchise.branding.homeGroundId);
         }
 
         [Test]
