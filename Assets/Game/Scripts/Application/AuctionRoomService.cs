@@ -176,6 +176,17 @@ namespace IPLLegends.Application
             return room;
         }
 
+        public AuctionLot GetOpenLot(string lotId)
+        {
+            AuctionLot lot;
+            return !string.IsNullOrWhiteSpace(lotId) && openLotsById.TryGetValue(lotId, out lot) ? lot : null;
+        }
+
+        public IReadOnlyList<AuctionLot> GetOpenLots()
+        {
+            return openLotsById.Values.OrderBy(x => x.lotId, StringComparer.Ordinal).ToList().AsReadOnly();
+        }
+
         public IReadOnlyList<PlayerRecord> GetSquad(string franchiseId)
         {
             List<PlayerRecord> squad;
