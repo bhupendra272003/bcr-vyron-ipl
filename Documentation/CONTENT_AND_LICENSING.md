@@ -1,3 +1,0 @@
-# Content and Licensing Policy
-
-Start with original or permissively licensed placeholder assets. Keep third-party assets separated and record source, license, attribution and permitted use. Real IPL team names, logos, player likenesses, stadium marks, uniforms, sponsor marks, broadcast graphics and official datasets may require licenses or other permissions. Public availability does not automatically permit commercial reuse.
