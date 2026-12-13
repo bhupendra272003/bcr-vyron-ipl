@@ -154,7 +154,7 @@ namespace IPLLegends.Application
 
         private static string AssociateCountryFor(int teamIndex)
         {
-            string[] pool = { "NEP", "NED", "SCO", "USA", "NAM", "UAE", "OMA", "CAN", "IRL", "ZWE" };
+            string[] pool = { "NEP", "NED", "SCO", "USA", "NAM", "UAE", "OMA", "CAN", "PNG", "UGA" };
             return pool[teamIndex % pool.Length];
         }
 
@@ -185,7 +185,8 @@ namespace IPLLegends.Application
                 case "NAM": return "Namibia";
                 case "OMA": return "Oman";
                 case "CAN": return "Canada";
-                case "IRL": return "Ireland";
+                case "PNG": return "Papua New Guinea";
+                case "UGA": return "Uganda";
                 default: throw new InvalidOperationException("Unsupported generated nationality: " + code);
             }
         }
