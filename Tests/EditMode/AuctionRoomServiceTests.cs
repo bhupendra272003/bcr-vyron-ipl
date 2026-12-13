@@ -53,6 +53,64 @@ namespace IPLLegends.Tests
             Assert.AreEqual(0L, lot.currentBid);
         }
 
+        [Test]
+        public void SamePlayerCannotBeListedInTwoOpenLots()
+        {
+            AuctionRoomService room = Room();
+            PlayerRecord player = PlayerRecord.Create("Duplicate lot player", "IND", "India", 25, PlayerRole.Batter);
+
+            room.OpenLot("LOT-A", player, 500000L);
+
+            Assert.Throws<System.InvalidOperationException>(() => room.OpenLot("LOT-B", player, 500000L));
+        }
+
+        [Test]
+        public void UnsoldLotReleasesPlayerReservationForRelisting()
+        {
+            AuctionRoomService room = Room();
+            PlayerRecord player = PlayerRecord.Create("Relist player", "IND", "India", 25, PlayerRole.Batter);
+            AuctionLot first = room.OpenLot("LOT-A", player, 500000L);
+
+            string error;
+            Assert.IsTrue(room.CloseLot(first, 2, out error), error);
+            Assert.AreEqual(AuctionLotStatus.Unsold, first.status);
+
+            AuctionLot second = room.OpenLot("LOT-B", player, 500000L);
+            Assert.AreEqual(AuctionLotStatus.Open, second.status);
+        }
+
+        [Test]
+        public void SoldPlayerCannotBeRelistedAndLotCannotBeClosedTwice()
+        {
+            AuctionRoomService room = Room();
+            PlayerRecord player = PlayerRecord.Create("Sold player", "IND", "India", 25, PlayerRole.Batter);
+            AuctionLot lot = room.OpenLot("LOT-A", player, 500000L);
+            Assert.IsTrue(room.PlaceHumanBid(lot, "A", 500000L).accepted);
+
+            string error;
+            Assert.IsTrue(room.CloseLot(lot, 2, out error), error);
+            Assert.AreEqual(AuctionLotStatus.Sold, lot.status);
+            Assert.Throws<System.InvalidOperationException>(() => room.CloseLot(lot, 2, out error));
+            Assert.Throws<System.InvalidOperationException>(() => room.OpenLot("LOT-B", player, 500000L));
+        }
+
+        [Test]
+        public void AuctionRoomRejectsDuplicateFranchiseIds()
+        {
+            FranchiseRecord duplicateA = Team("DUP", 1000000L);
+            FranchiseRecord duplicateB = Team("DUP", 1000000L);
+
+            Assert.Throws<System.ArgumentException>(() => new AuctionRoomService(
+                new[] { duplicateA, duplicateB }, new Dictionary<string, List<PlayerRecord>>()));
+        }
+
+        private static AuctionRoomService Room()
+        {
+            FranchiseRecord a = Team("A", 10000000L);
+            FranchiseRecord b = Team("B", 10000000L);
+            return new AuctionRoomService(new[] { a, b }, new Dictionary<string, List<PlayerRecord>>());
+        }
+
         private static FranchiseRecord Team(string id, long purse)
         {
             return new FranchiseRecord
