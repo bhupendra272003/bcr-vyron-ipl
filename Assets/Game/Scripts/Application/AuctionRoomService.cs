@@ -187,6 +187,23 @@ namespace IPLLegends.Application
             return openLotsById.Values.OrderBy(x => x.lotId, StringComparer.Ordinal).ToList().AsReadOnly();
         }
 
+        public IReadOnlyList<FranchiseRecord> GetFranchises()
+        {
+            return franchises.AsReadOnly();
+        }
+
+        public FranchiseRecord GetFranchise(string franchiseId)
+        {
+            return franchises.Find(team => team.franchiseId == franchiseId);
+        }
+
+        public long GetAvailablePurseForBid(string franchiseId, string lotId)
+        {
+            AuctionLot lot = GetOpenLot(lotId);
+            if (lot == null) throw new ArgumentException("The requested auction lot is not open.", nameof(lotId));
+            return GetAvailablePurse(franchiseId, lot);
+        }
+
         public IReadOnlyList<PlayerRecord> GetSquad(string franchiseId)
         {
             List<PlayerRecord> squad;
