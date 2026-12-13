@@ -24,6 +24,7 @@ namespace IPLLegends.Players
     {
         public const int RequiredPlayers = 11;
         public const int MaximumOverseasPlayers = 4;
+        public const int MinimumBowlingOptions = 5;
         public static PlayingXIValidationResult Validate(CareerSave career, PlayingXISelection selection)
         {
             var result = new PlayingXIValidationResult();
@@ -52,6 +53,11 @@ namespace IPLLegends.Players
                 selected.Add(id, p);
             }
             if (result.OverseasCount > MaximumOverseasPlayers) result.Errors.Add("A playing XI may contain no more than four overseas players.");
+            int bowlingOptions = 0;
+            foreach (PlayerRecord selectedPlayer in selected.Values)
+                if (CanBowl(selectedPlayer)) bowlingOptions++;
+            if (bowlingOptions < MinimumBowlingOptions)
+                result.Errors.Add("A playing XI must include at least five bowling options (bowlers or bowling-capable all-rounders).");
             Require(selected, selection.captainId, "Captain", result);
             PlayerRecord keeper = Require(selected, selection.wicketKeeperId, "Wicketkeeper", result);
             PlayerRecord striker = Require(selected, selection.openingStrikerId, "Opening striker", result);
