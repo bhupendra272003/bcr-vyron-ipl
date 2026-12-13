@@ -104,6 +104,66 @@ namespace IPLLegends.Tests
                 new[] { duplicateA, duplicateB }, new Dictionary<string, List<PlayerRecord>>()));
         }
 
+        [Test]
+        public void OpenLotCommitmentsPreventPurseOverbooking()
+        {
+            FranchiseRecord a = Team("A", 1000000L);
+            FranchiseRecord b = Team("B", 1000000L);
+            var room = new AuctionRoomService(new[] { a, b }, new Dictionary<string, List<PlayerRecord>>());
+            AuctionLot first = room.OpenLot("PURSE-1",
+                PlayerRecord.Create("First committed player", "IND", "India", 24, PlayerRole.Batter), 500000L);
+            AuctionLot second = room.OpenLot("PURSE-2",
+                PlayerRecord.Create("Second committed player", "IND", "India", 25, PlayerRole.Batter), 500000L);
+
+            Assert.IsTrue(room.PlaceHumanBid(first, "A", 700000L).accepted);
+            AuctionBidResult overCommit = room.PlaceHumanBid(second, "A", 500000L);
+
+            Assert.IsFalse(overCommit.accepted);
+            StringAssert.Contains("purse", overCommit.error);
+            Assert.AreEqual(0L, second.currentBid);
+        }
+
+        [Test]
+        public void OpenLotCommitmentsPreventSquadCapacityOverbooking()
+        {
+            FranchiseRecord a = Team("A", 10000000L);
+            FranchiseRecord b = Team("B", 10000000L);
+            var existingSquad = new List<PlayerRecord>();
+            for (int i = 0; i < AuctionRoomService.MaximumSquadSize - 1; i++)
+                existingSquad.Add(PlayerRecord.Create("Existing player " + i, "IND", "India", 24, PlayerRole.Batter));
+            var squads = new Dictionary<string, List<PlayerRecord>> { { "A", existingSquad } };
+            var room = new AuctionRoomService(new[] { a, b }, squads);
+            AuctionLot first = room.OpenLot("SQUAD-1",
+                PlayerRecord.Create("First squad commitment", "IND", "India", 24, PlayerRole.Batter), 500000L);
+            AuctionLot second = room.OpenLot("SQUAD-2",
+                PlayerRecord.Create("Second squad commitment", "IND", "India", 25, PlayerRole.Batter), 500000L);
+
+            Assert.IsTrue(room.PlaceHumanBid(first, "A", 500000L).accepted);
+            AuctionBidResult overCommit = room.PlaceHumanBid(second, "A", 500000L);
+
+            Assert.IsFalse(overCommit.accepted);
+            StringAssert.Contains("squad", overCommit.error);
+            Assert.AreEqual(0L, second.currentBid);
+        }
+
+        [Test]
+        public void BidIncrementDoesNotOverflowAtLongMaximum()
+        {
+            AuctionRoomService room = new AuctionRoomService(
+                new[] { Team("A", long.MaxValue), Team("B", long.MaxValue) },
+                new Dictionary<string, List<PlayerRecord>>());
+            AuctionLot lot = room.OpenLot("MAX-BID",
+                PlayerRecord.Create("Maximum bid player", "IND", "India", 25, PlayerRole.Batter), long.MaxValue);
+
+            AuctionBidResult first = room.PlaceHumanBid(lot, "A", long.MaxValue);
+            Assert.IsTrue(first.accepted);
+            Assert.AreEqual(long.MaxValue, first.nextMinimumBid);
+
+            AuctionBidResult second = room.PlaceHumanBid(lot, "B", long.MaxValue);
+            Assert.IsFalse(second.accepted);
+            StringAssert.Contains("maximum", second.error);
+        }
+
         private static AuctionRoomService Room()
         {
             FranchiseRecord a = Team("A", 10000000L);
