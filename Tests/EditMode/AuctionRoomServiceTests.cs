@@ -165,6 +165,41 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void OverseasLimitRequiresAssociatePlayerInSquad()
+        {
+            FranchiseRecord a = Team("A", 10000000L);
+            FranchiseRecord b = Team("B", 10000000L);
+            var existingSquad = new List<PlayerRecord>();
+            for (int i = 0; i < AuctionRoomService.MaximumOverseasPlayers - 1; i++)
+                existingSquad.Add(PlayerRecord.Create("Overseas " + i, "AUS", "Australia", 24, PlayerRole.Batter));
+            var squads = new Dictionary<string, List<PlayerRecord>> { { "A", existingSquad } };
+            var room = new AuctionRoomService(new[] { a, b }, squads);
+            AuctionLot fullMemberLot = room.OpenLot("OVERSEAS-FULL",
+                PlayerRecord.Create("Full member player", "ENG", "England", 25, PlayerRole.Batter), 500000L);
+
+            AuctionBidResult rejected = room.PlaceHumanBid(fullMemberLot, "A", 500000L);
+            Assert.IsFalse(rejected.accepted);
+            StringAssert.Contains("overseas", rejected.error);
+        }
+
+        [Test]
+        public void AssociatePlayerCanFillReservedOverseasSlot()
+        {
+            FranchiseRecord a = Team("A", 10000000L);
+            FranchiseRecord b = Team("B", 10000000L);
+            var existingSquad = new List<PlayerRecord>();
+            for (int i = 0; i < AuctionRoomService.MaximumOverseasPlayers - 1; i++)
+                existingSquad.Add(PlayerRecord.Create("Overseas " + i, "AUS", "Australia", 24, PlayerRole.Batter));
+            var squads = new Dictionary<string, List<PlayerRecord>> { { "A", existingSquad } };
+            var room = new AuctionRoomService(new[] { a, b }, squads);
+            AuctionLot associateLot = room.OpenLot("OVERSEAS-ASSOCIATE",
+                PlayerRecord.Create("Associate player", "IRL", "Ireland", 25, PlayerRole.Batter), 500000L);
+
+            AuctionBidResult accepted = room.PlaceHumanBid(associateLot, "A", 500000L);
+            Assert.IsTrue(accepted.accepted, accepted.error);
+        }
+
+        [Test]
         public void PresentationQueriesReturnCommittedPurseAndSafeNextBid()
         {
             AuctionRoomService room = Room();
