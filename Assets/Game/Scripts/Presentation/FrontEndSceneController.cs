@@ -68,7 +68,7 @@ namespace IPLLegends.Presentation
         private static string selectedCareerId;
         private static int selectedOvers = 20;
         private static GameMode selectedGameMode = GameMode.FranchiseAuction;
-        private bool showModeSelection;
+        private bool showModeSelection;\n        private bool showGraphicsSettings;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
@@ -314,6 +314,28 @@ namespace IPLLegends.Presentation
             if (GUILayout.Button(showModeSelection ? "HIDE GAME MODES" : "NEW GAME", GUILayout.Height(52)))
                 showModeSelection = !showModeSelection;
             if (showModeSelection) ModeSelection();
+            GUILayout.Space(14);
+            if (GUILayout.Button(showGraphicsSettings ? "HIDE GRAPHICS SETTINGS" : "GRAPHICS SETTINGS", GUILayout.Height(46)))
+                showGraphicsSettings = !showGraphicsSettings;
+            if (showGraphicsSettings) RenderGraphicsSettings();
+        }
+
+        private void RenderGraphicsSettings()
+        {
+            GUILayout.Label("VISUAL QUALITY", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Choose a preset for your phone. High uses longer shadows and more detail; Low prioritizes smoother play and battery.");
+            MobileGraphicsPreset current = MobileGraphicsQuality.Current;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button((current == MobileGraphicsPreset.Low ? "✓ " : "") + "LOW", GUILayout.Height(48)))
+                MobileGraphicsQuality.Apply(MobileGraphicsPreset.Low);
+            if (GUILayout.Button((current == MobileGraphicsPreset.Balanced ? "✓ " : "") + "BALANCED", GUILayout.Height(48)))
+                MobileGraphicsQuality.Apply(MobileGraphicsPreset.Balanced);
+            if (GUILayout.Button((current == MobileGraphicsPreset.High ? "✓ " : "") + "HIGH", GUILayout.Height(48)))
+                MobileGraphicsQuality.Apply(MobileGraphicsPreset.High);
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Active preset: " + current + "  •  Target " +
+                (current == MobileGraphicsPreset.Low ? "30" : current == MobileGraphicsPreset.High ? "60" : "45") + " FPS");
+            GUILayout.Label("High preset may reduce frame rate or increase heat on entry-level devices.", FrontEndUiStyles.muted);
         }
         private void ModeSelection()
         {
