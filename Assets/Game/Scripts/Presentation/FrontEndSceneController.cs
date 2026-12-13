@@ -581,6 +581,17 @@ namespace IPLLegends.Presentation
                 return;
             }
             GUILayout.Label("HOME TEAM: " + home.franchise.branding.franchiseName);
+            if (home.gameMode == GameMode.DirectTournament)
+            {
+                CareerSave autoOpponent = careers.Find(candidate => candidate != null &&
+                    candidate.gameMode == GameMode.DirectTournament &&
+                    candidate.careerId != home.careerId &&
+                    candidate.franchise != null &&
+                    candidate.franchise.franchiseId != home.franchise.franchiseId &&
+                    string.Equals(candidate.seasonId, home.seasonId, StringComparison.Ordinal) &&
+                    PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI).IsValid);
+                opponentCareerId = autoOpponent == null ? "" : autoOpponent.careerId;
+            }
             GUILayout.Label("INNINGS FORMAT");
             GUILayout.BeginHorizontal(); Format(5); Format(10); Format(20); GUILayout.EndHorizontal();
             MatchRuleset rules = FrontEndMatchSetupPolicy.CreateRuleset(selectedOvers);
@@ -595,37 +606,44 @@ namespace IPLLegends.Presentation
                 homeBatsFirst = false;
             GUILayout.EndHorizontal();
 
-            GUILayout.Space(12);
-            GUILayout.Label("SELECT LOCAL OPPONENT", GUI.skin.box);
-            int eligibleOpponents = 0;
-            foreach (CareerSave candidate in careers)
-            {
-                if (candidate == null || candidate.franchise == null ||
-                    candidate.careerId == home.careerId ||
-                    candidate.franchise.franchiseId == home.franchise.franchiseId)
-                    continue;
-                PlayingXIValidationResult validation =
-                    PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI);
-                if (!validation.IsValid) continue;
-                eligibleOpponents++;
-                bool selected = opponentCareerId == candidate.careerId;
-                if (GUILayout.Button((selected ? "✓ " : "") +
-                    candidate.franchise.branding.franchiseName + "  •  " + candidate.careerName,
-                    GUILayout.Height(42)))
-                    opponentCareerId = candidate.careerId;
-            }
-            if (eligibleOpponents == 0)
-                GUILayout.Label("No opponent career has a valid saved Playing XI yet. Create another local franchise and register its squad.");
-
             CareerSave opponent = careers.Find(x => x != null && x.careerId == opponentCareerId);
-            if (opponent != null)
+            if (home.gameMode == GameMode.DirectTournament)
             {
-                GUILayout.Label("OPPONENT: " + opponent.franchise.branding.franchiseName, GUI.skin.box);
-                GUILayout.Label("Both teams must have 11 valid contracted players and all five starting roles assigned.");
+                GUILayout.Label("DIRECT TOURNAMENT — AUTOMATIC OPPONENT", GUI.skin.box);
+                GUILayout.Label(opponent == null
+                    ? "No other valid team was found in this tournament save."
+                    : "Opponent: " + opponent.franchise.branding.franchiseName);
+                GUILayout.Label("Teams and Playing XIs are managed automatically.");
             }
             else
             {
-                GUILayout.Label("Choose a second saved career with a valid Playing XI.");
+                GUILayout.Space(12);
+                GUILayout.Label("SELECT LOCAL OPPONENT", GUI.skin.box);
+                int eligibleOpponents = 0;
+                foreach (CareerSave candidate in careers)
+                {
+                    if (candidate == null || candidate.franchise == null ||
+                        candidate.careerId == home.careerId ||
+                        candidate.franchise.franchiseId == home.franchise.franchiseId)
+                        continue;
+                    PlayingXIValidationResult validation =
+                        PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI);
+                    if (!validation.IsValid) continue;
+                    eligibleOpponents++;
+                    bool selected = opponentCareerId == candidate.careerId;
+                    if (GUILayout.Button((selected ? "✓ " : "") +
+                        candidate.franchise.branding.franchiseName + "  •  " + candidate.careerName,
+                        GUILayout.Height(42)))
+                        opponentCareerId = candidate.careerId;
+                }
+                if (eligibleOpponents == 0)
+                    GUILayout.Label("No opponent career has a valid saved Playing XI yet. Create another local franchise and register its squad.");
+                if (opponent != null)
+                {
+                    GUILayout.Label("OPPONENT: " + opponent.franchise.branding.franchiseName, GUI.skin.box);
+                    GUILayout.Label("Both teams must have 11 valid contracted players and all five starting roles assigned.");
+                }
+                else GUILayout.Label("Choose a second saved career with a valid Playing XI.");
             }
 
             MatchBootstrapResult preview = opponent == null
