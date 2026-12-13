@@ -4,6 +4,7 @@ using System.Linq;
 using IPLLegends.Application;
 using IPLLegends.Franchise;
 using IPLLegends.Persistence;
+using IPLLegends.Players;
 using UnityEngine;
 
 namespace IPLLegends.Presentation
@@ -21,6 +22,12 @@ namespace IPLLegends.Presentation
         private string selectedLotId;
         private string bidAmountText = string.Empty;
         private string statusMessage = string.Empty;
+        private string newPlayerName = string.Empty;
+        private string newPlayerCountryCode = "IND";
+        private string newPlayerCountryName = "India";
+        private string newPlayerAge = "24";
+        private string newPlayerBasePrice = "2000000";
+        private int newPlayerRoleIndex;
         private Vector2 scroll;
         private bool visible;
 
@@ -72,6 +79,26 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Offline auction • Bid increment ₹5,00,000 • Auto-save enabled");
 
             scroll = GUILayout.BeginScrollView(scroll, false, true);
+            GUILayout.Label("ADD PLAYER LOT — MANUAL VERIFIED ENTRY", GUI.skin.box);
+            GUILayout.Label("Enter a verified player record. This screen does not generate real-player identities.");
+            GUILayout.Label("Player name");
+            newPlayerName = GUILayout.TextField(newPlayerName, GUILayout.Height(38f));
+            GUILayout.Label("Country code / country name");
+            GUILayout.BeginHorizontal();
+            newPlayerCountryCode = GUILayout.TextField(newPlayerCountryCode, GUILayout.Height(38f));
+            newPlayerCountryName = GUILayout.TextField(newPlayerCountryName, GUILayout.Height(38f));
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Age / role");
+            GUILayout.BeginHorizontal();
+            newPlayerAge = GUILayout.TextField(newPlayerAge, GUILayout.Height(38f));
+            newPlayerRoleIndex = GUILayout.SelectionGrid(newPlayerRoleIndex,
+                new[] { "Batter", "WK", "All-rounder", "Bowling AR", "Bowler" }, 2, GUILayout.Height(64f));
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Base price (whole rupees)");
+            newPlayerBasePrice = GUILayout.TextField(newPlayerBasePrice, GUILayout.Height(38f));
+            if (GUILayout.Button("ADD PLAYER TO AUCTION", GUILayout.Height(46f)))
+                AddPlayerLot();
+            GUILayout.Space(10f);
             GUILayout.Label("AVAILABLE LOTS", GUI.skin.box);
             var lots = room.GetOpenLots();
             if (lots.Count == 0)
@@ -130,6 +157,66 @@ namespace IPLLegends.Presentation
                 Hide();
             GUILayout.EndVertical();
             GUILayout.EndArea();
+        }
+
+        private void AddPlayerLot()
+        {
+            int age;
+            long basePrice;
+            if (string.IsNullOrWhiteSpace(newPlayerName) ||
+                string.IsNullOrWhiteSpace(newPlayerCountryName) ||
+                string.IsNullOrWhiteSpace(newPlayerCountryCode) ||
+                newPlayerCountryCode.Trim().Length != 3)
+            {
+                statusMessage = "Enter the player's name and valid three-letter country details.";
+                return;
+            }
+            if (!int.TryParse(newPlayerAge, NumberStyles.None, CultureInfo.InvariantCulture, out age) ||
+                age < 16 || age > 50)
+            {
+                statusMessage = "Player age must be between 16 and 50.";
+                return;
+            }
+            if (!Enum.IsDefined(typeof(PlayerRole), newPlayerRoleIndex))
+            {
+                statusMessage = "Choose a valid player role.";
+                return;
+            }
+            if (!long.TryParse(newPlayerBasePrice, NumberStyles.None, CultureInfo.InvariantCulture, out basePrice) ||
+                basePrice <= 0)
+            {
+                statusMessage = "Base price must be a positive whole-number rupee amount.";
+                return;
+            }
+
+            try
+            {
+                PlayerRecord player = PlayerRecord.Create(newPlayerName, newPlayerCountryCode,
+                    newPlayerCountryName, age, (PlayerRole)newPlayerRoleIndex);
+                if (!PlayerEligibilityPolicy.IsEligible(player.countryCode))
+                {
+                    statusMessage = "This player's nationality is not eligible for this game mode.";
+                    return;
+                }
+                string lotId = "LOT-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant();
+                AuctionLot lot = room.OpenLot(lotId, player, basePrice);
+                selectedLotId = lot.lotId;
+                bidAmountText = room.GetNextMinimumBidForLot(lot.lotId).ToString(CultureInfo.InvariantCulture);
+                if (autosave.TrySaveNow())
+                {
+                    statusMessage = "Player lot added and saved. Confirm the player details before bidding.";
+                    newPlayerName = string.Empty;
+                }
+                else
+                {
+                    statusMessage = "Lot was added in memory but SAVE FAILED — " + autosave.LastSaveError;
+                }
+            }
+            catch (Exception exception)
+            {
+                statusMessage = "Could not add player lot: " + exception.Message;
+                Debug.LogException(exception, this);
+            }
         }
 
         private void PlaceBid(AuctionLot lot)
