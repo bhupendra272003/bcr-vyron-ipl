@@ -28,6 +28,11 @@ namespace IPLLegends.Presentation
         private string newPlayerAge = "24";
         private string newPlayerBasePrice = "2000000";
         private int newPlayerRoleIndex;
+        private string rosterSourceName = "User supplied roster";
+        private string rosterSourceUrl = string.Empty;
+        private string rosterSeason = "2026";
+        private string rosterCsv = string.Empty;
+        private bool showCsvImporter;
         private Vector2 scroll;
         private bool visible;
 
@@ -79,8 +84,26 @@ namespace IPLLegends.Presentation
             GUILayout.Label("Offline auction • Bid increment ₹5,00,000 • Auto-save enabled");
 
             scroll = GUILayout.BeginScrollView(scroll, false, true);
-            GUILayout.Label("ADD PLAYER LOT — MANUAL VERIFIED ENTRY", GUI.skin.box);
-            GUILayout.Label("Enter a verified player record. This screen does not generate real-player identities.");
+            GUILayout.Label("PLAYER ROSTER — MANUAL ENTRY OR CSV IMPORT", GUI.skin.box);
+            GUILayout.Label("Only import records you can substantiate. A supplied source link is recorded, not independently certified.");
+            GUILayout.Label("Source name / season");
+            GUILayout.BeginHorizontal();
+            rosterSourceName = GUILayout.TextField(rosterSourceName, GUILayout.Height(36f));
+            rosterSeason = GUILayout.TextField(rosterSeason, GUILayout.Height(36f));
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Source URL (optional; HTTP/HTTPS)");
+            rosterSourceUrl = GUILayout.TextField(rosterSourceUrl, GUILayout.Height(36f));
+            if (GUILayout.Button(showCsvImporter ? "HIDE CSV IMPORT" : "IMPORT ROSTER FROM CSV", GUILayout.Height(42f)))
+                showCsvImporter = !showCsvImporter;
+            if (showCsvImporter)
+            {
+                GUILayout.Label("Required CSV columns: displayName,countryCode,countryName,age,role,basePrice");
+                rosterCsv = GUILayout.TextArea(rosterCsv, GUILayout.MinHeight(110f));
+                if (GUILayout.Button("VALIDATE & IMPORT ALL CSV ROWS", GUILayout.Height(46f)))
+                    ImportRosterCsv();
+            }
+            GUILayout.Space(8f);
+            GUILayout.Label("ADD ONE PLAYER MANUALLY", GUI.skin.box);
             GUILayout.Label("Player name");
             newPlayerName = GUILayout.TextField(newPlayerName, GUILayout.Height(38f));
             GUILayout.Label("Country code / country name");
@@ -191,8 +214,33 @@ namespace IPLLegends.Presentation
 
             try
             {
+                if (string.IsNullOrWhiteSpace(rosterSourceName) || string.IsNullOrWhiteSpace(rosterSeason))
+                {
+                    statusMessage = "Enter a source name and season for player provenance.";
+                    return;
+                }
+                if (!string.IsNullOrWhiteSpace(rosterSourceUrl))
+                {
+                    Uri sourceUri;
+                    if (!Uri.TryCreate(rosterSourceUrl, UriKind.Absolute, out sourceUri) ||
+                        (sourceUri.Scheme != Uri.UriSchemeHttp && sourceUri.Scheme != Uri.UriSchemeHttps))
+                    {
+                        statusMessage = "Source URL must use HTTP or HTTPS.";
+                        return;
+                    }
+                }
                 PlayerRecord player = PlayerRecord.Create(newPlayerName, newPlayerCountryCode,
                     newPlayerCountryName, age, (PlayerRole)newPlayerRoleIndex);
+                player.rosterProvenance = new PlayerRosterProvenance
+                {
+                    sourceName = rosterSourceName.Trim(),
+                    sourceUrl = rosterSourceUrl.Trim(),
+                    season = rosterSeason.Trim(),
+                    importedUtcTicks = DateTime.UtcNow.Ticks,
+                    verificationStatus = string.IsNullOrWhiteSpace(rosterSourceUrl)
+                        ? PlayerRosterVerificationStatus.UserProvided
+                        : PlayerRosterVerificationStatus.SourceCited
+                };
                 if (!PlayerEligibilityPolicy.IsEligible(player.countryCode))
                 {
                     statusMessage = "This player's nationality is not eligible for this game mode.";
@@ -215,6 +263,67 @@ namespace IPLLegends.Presentation
             catch (Exception exception)
             {
                 statusMessage = "Could not add player lot: " + exception.Message;
+                Debug.LogException(exception, this);
+            }
+        }
+
+        private void ImportRosterCsv()
+        {
+            try
+            {
+                PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                    rosterCsv, rosterSourceName, rosterSourceUrl, rosterSeason);
+                if (!batch.IsSuccess)
+                {
+                    statusMessage = "Roster import rejected: " + string.Join(" ", batch.errors);
+                    return;
+                }
+
+                var existing = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (AuctionLot lot in room.GetOpenLots())
+                    existing.Add(lot.player.countryCode + "|" + lot.player.displayName.Trim());
+                foreach (FranchiseRecord franchise in room.GetFranchises())
+                    foreach (PlayerRecord player in room.GetSquad(franchise.franchiseId))
+                        if (player != null)
+                            existing.Add(player.countryCode + "|" + player.displayName.Trim());
+
+                foreach (PlayerRosterImportEntry entry in batch.entries)
+                {
+                    string key = entry.player.countryCode + "|" + entry.player.displayName.Trim();
+                    if (existing.Contains(key))
+                    {
+                        statusMessage = "Import rejected: player already exists in this auction or a franchise squad (" +
+                            entry.player.displayName + "). No rows were added.";
+                        return;
+                    }
+                    existing.Add(key);
+                }
+
+                foreach (PlayerRosterImportEntry entry in batch.entries)
+                {
+                    string lotId = "LOT-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant();
+                    room.OpenLot(lotId, entry.player, entry.basePrice);
+                }
+                if (autosave.TrySaveNow())
+                {
+                    AuctionLot first = room.GetOpenLots().FirstOrDefault();
+                    if (first != null)
+                    {
+                        selectedLotId = first.lotId;
+                        bidAmountText = room.GetNextMinimumBidForLot(first.lotId).ToString(CultureInfo.InvariantCulture);
+                    }
+                    statusMessage = batch.entries.Count + " player lots imported and saved. Source metadata is attached to every player.";
+                    rosterCsv = string.Empty;
+                    showCsvImporter = false;
+                }
+                else
+                {
+                    statusMessage = "Roster lots were added in memory but SAVE FAILED — " + autosave.LastSaveError;
+                }
+            }
+            catch (Exception exception)
+            {
+                statusMessage = "Roster import stopped: " + exception.Message;
                 Debug.LogException(exception, this);
             }
         }
