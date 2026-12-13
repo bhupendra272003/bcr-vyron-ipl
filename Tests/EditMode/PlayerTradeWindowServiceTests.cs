@@ -20,8 +20,8 @@ namespace IPLLegends.Tests
         {
             buyer = CreateCareer("BUY", "Buyer");
             seller = CreateCareer("SELL", "Seller");
+            for (int i = 0; i < 11; i++) AddPlayer(seller, "IND", "India");
             reserve = AddPlayer(seller, "NEP", "Nepal");
-            for (int i = 0; i < 10; i++) AddPlayer(seller, "IND", "India");
             seller.playingXI = new PlayingXISelection();
             for (int i = 0; i < 11; i++) seller.playingXI.playerIds.Add(seller.squad[i].playerId);
             buyer.franchise.finance.playerPurse = 50000000;
