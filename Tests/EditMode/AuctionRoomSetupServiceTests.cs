@@ -75,6 +75,25 @@ namespace IPLLegends.Tests
                 AuctionRoomSetupService.CreateRoom(OwnerCareer(), new[] { invalid }));
         }
 
+        [Test]
+        public void FreshRoomRejectsDuplicateOpponentIdentity()
+        {
+            Assert.Throws<ArgumentException>(() =>
+                AuctionRoomSetupService.CreateRoom(OwnerCareer(),
+                    new[] { Branding("Rival XI", "HOME", "Rival City") }));
+        }
+
+        [Test]
+        public void FreshRoomRejectsExhaustedOwnerPurse()
+        {
+            CareerSave career = OwnerCareer();
+            career.franchise.finance.playerPurse = 0L;
+
+            Assert.Throws<InvalidOperationException>(() =>
+                AuctionRoomSetupService.CreateRoom(career,
+                    new[] { Branding("Rival XI", "RIVAL", "Rival City") }));
+        }
+
         private static CareerSave OwnerCareer()
         {
             FranchiseRecord franchise = FranchiseService.CreateFranchise(
