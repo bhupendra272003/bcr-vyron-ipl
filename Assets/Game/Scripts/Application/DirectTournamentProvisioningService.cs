@@ -113,12 +113,17 @@ namespace IPLLegends.Application
                     seasonYear = parsedYear;
             }
             string tournamentId = "BCR-DIRECT-" + tournamentKey.Trim();
-            TournamentSnapshot snapshot = TournamentService.CreateDoubleRoundRobin(
-                tournamentId, seasonYear, 20, teamIds).ExportSnapshot();
-            foreach (CareerSave team in result)
+            TournamentSnapshot snapshot = result[0].tournament;
+            if (snapshot == null || !string.Equals(snapshot.tournamentId, tournamentId, StringComparison.Ordinal) ||
+                snapshot.fixtures == null || snapshot.fixtures.Count != 90)
             {
-                team.tournament = snapshot;
-                saves.SaveCareer(team);
+                snapshot = TournamentService.CreateDoubleRoundRobin(
+                    tournamentId, seasonYear, 20, teamIds).ExportSnapshot();
+                foreach (CareerSave team in result)
+                {
+                    team.tournament = snapshot;
+                    saves.SaveCareer(team);
+                }
             }
 
             return result;
