@@ -41,7 +41,7 @@ namespace IPLLegends.Presentation
             switch (preset)
             {
                 case MobileGraphicsPreset.Low:
-                    Application.targetFrameRate = 30;
+                    UnityEngine.Application.targetFrameRate = 30;
                     QualitySettings.antiAliasing = 0;
                     QualitySettings.shadows = ShadowQuality.HardOnly;
                     QualitySettings.shadowResolution = ShadowResolution.Low;
@@ -50,7 +50,7 @@ namespace IPLLegends.Presentation
                     QualitySettings.maximumLODLevel = 1;
                     break;
                 case MobileGraphicsPreset.High:
-                    Application.targetFrameRate = 60;
+                    UnityEngine.Application.targetFrameRate = 60;
                     QualitySettings.antiAliasing = 2;
                     QualitySettings.shadows = ShadowQuality.All;
                     QualitySettings.shadowResolution = ShadowResolution.High;
@@ -59,7 +59,7 @@ namespace IPLLegends.Presentation
                     QualitySettings.maximumLODLevel = 0;
                     break;
                 default:
-                    Application.targetFrameRate = 45;
+                    UnityEngine.Application.targetFrameRate = 45;
                     QualitySettings.antiAliasing = 2;
                     QualitySettings.shadows = ShadowQuality.HardOnly;
                     QualitySettings.shadowResolution = ShadowResolution.Medium;
