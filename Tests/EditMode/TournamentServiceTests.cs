@@ -72,20 +72,35 @@ namespace IPLLegends.Tests
         }
 
         [Test]
-        public void PlayoffBracketAdvancesQualifierAndEliminatorWinnersToFinal()
+        public void TopSixPlayoffBracketAdvancesQualifierWinnersToSemiFinalsThenFinal()
         {
             var t = TournamentService.CreateDoubleRoundRobin("IPL-2026", 2026, 20, Teams());
             foreach (var f in t.Fixtures) t.RecordLeagueResult(f.fixtureId, Result(f.homeTeamId, f.awayTeamId, f.homeTeamId, 170, 150));
+            var table = t.GetPointsTable();
             t.GeneratePlayoffs();
+
             var q1 = t.GetFixture("Q1");
-            var elim = t.GetFixture("ELIM");
-            t.RecordPlayoffResult("Q1", Result(q1.homeTeamId, q1.awayTeamId, q1.homeTeamId, 180, 170));
-            t.RecordPlayoffResult("ELIM", Result(elim.homeTeamId, elim.awayTeamId, elim.awayTeamId, 160, 161));
             var q2 = t.GetFixture("Q2");
-            Assert.IsNotEmpty(q2.homeTeamId); Assert.IsNotEmpty(q2.awayTeamId);
-            t.RecordPlayoffResult("Q2", Result(q2.homeTeamId, q2.awayTeamId, q2.homeTeamId, 170, 160));
+            Assert.AreEqual(table[2].teamId, q1.homeTeamId);
+            Assert.AreEqual(table[4].teamId, q1.awayTeamId);
+            Assert.AreEqual(table[3].teamId, q2.homeTeamId);
+            Assert.AreEqual(table[5].teamId, q2.awayTeamId);
+
+            t.RecordPlayoffResult("Q1", Result(q1.homeTeamId, q1.awayTeamId, q1.homeTeamId, 180, 170));
+            t.RecordPlayoffResult("Q2", Result(q2.homeTeamId, q2.awayTeamId, q2.awayTeamId, 160, 161));
+
+            var sf1 = t.GetFixture("SF1");
+            var sf2 = t.GetFixture("SF2");
+            Assert.AreEqual(table[0].teamId, sf1.homeTeamId);
+            Assert.AreEqual(q1.homeTeamId, sf1.awayTeamId);
+            Assert.AreEqual(table[1].teamId, sf2.homeTeamId);
+            Assert.AreEqual(q2.awayTeamId, sf2.awayTeamId);
+
+            t.RecordPlayoffResult("SF1", Result(sf1.homeTeamId, sf1.awayTeamId, sf1.homeTeamId, 175, 160));
+            t.RecordPlayoffResult("SF2", Result(sf2.homeTeamId, sf2.awayTeamId, sf2.awayTeamId, 150, 151));
             var final = t.GetFixture("FINAL");
-            Assert.AreEqual(q1.homeTeamId, final.homeTeamId); Assert.AreEqual(q2.homeTeamId, final.awayTeamId);
+            Assert.AreEqual(sf1.homeTeamId, final.homeTeamId);
+            Assert.AreEqual(sf2.awayTeamId, final.awayTeamId);
             t.RecordPlayoffResult("FINAL", Result(final.homeTeamId, final.awayTeamId, final.awayTeamId, 150, 151));
             Assert.AreEqual(final.awayTeamId, t.ChampionTeamId);
         }
