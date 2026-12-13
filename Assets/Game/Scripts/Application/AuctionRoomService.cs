@@ -121,7 +121,7 @@ namespace IPLLegends.Application
                 if (team.franchiseId == humanFranchiseId) continue;
                 long valuation = GetAiMaximumValuation(lot.player, team, squads[team.franchiseId]);
                 long next = GetNextMinimumBid(lot);
-                if (valuation >= next && CanRosterAdd(team.franchiseId, lot.player))
+                if (valuation >= next && CanRosterAdd(team.franchiseId, lot.player, lot))
                     results.Add(PlaceBid(lot, team.franchiseId, next, false));
             }
             return results.AsReadOnly();
@@ -159,8 +159,9 @@ namespace IPLLegends.Application
             }
 
             FranchiseRecord winner = franchises.Find(t => t.franchiseId == lot.highestBidderFranchiseId);
-            if (winner == null || !CanRosterAdd(winner.franchiseId, lot.player))
-                return Fail("Winning franchise no longer satisfies purse or squad eligibility.", out error);
+            if (winner == null || !CanRosterAdd(winner.franchiseId, lot.player, lot) ||
+                lot.currentBid > GetAvailablePurse(winner.franchiseId, lot))
+                return Fail("Winning franchise no longer satisfies committed purse or squad eligibility.", out error);
             if (!PlayerAuctionService.TrySignPlayer(winner, lot.player, lot.currentBid, contractSeasons, out error))
                 return false;
             squads[winner.franchiseId].Add(lot.player);
@@ -192,7 +193,7 @@ namespace IPLLegends.Application
             if (lot.currentBid > 0 && lot.currentBid > long.MaxValue - MinimumBidIncrement)
                 return Reject("The bid has reached the maximum supported amount.", lot);
             if (amount < minimum) return Reject("Bid must be at least the next minimum bid.", lot);
-            if (amount > team.finance.playerPurse) return Reject("Bid exceeds the remaining purse.", lot);
+            if (amount > GetAvailablePurse(franchiseId, lot)) return Reject("Bid exceeds the uncommitted player purse.", lot);
             if (!CanRosterAdd(franchiseId, lot.player)) return Reject("Bid would violate squad size or overseas eligibility.", lot);
             lot.currentBid = amount;
             lot.highestBidderFranchiseId = franchiseId;
@@ -200,16 +201,43 @@ namespace IPLLegends.Application
             return new AuctionBidResult { accepted = true, nextMinimumBid = GetNextMinimumBid(lot), leadingFranchiseId = franchiseId };
         }
 
-        private bool CanRosterAdd(string franchiseId, PlayerRecord player)
+        private bool CanRosterAdd(string franchiseId, PlayerRecord player, AuctionLot excludedLot)
         {
             FranchiseRecord team = franchises.Find(t => t.franchiseId == franchiseId);
-            if (team == null || player == null || team.finance.playerPurse < (player.contract != null && player.contract.salary > 0 ? player.contract.salary : 0))
-                return false;
-            List<PlayerRecord> squad = squads[franchiseId];
-            if (squad.Count >= MaximumSquadSize || squad.Any(p => p != null && p.playerId == player.playerId)) return false;
-            var after = new List<PlayerRecord>(squad) { player };
-            int overseas = after.Count(p => p != null && PlayerEligibilityPolicy.CountsAsOverseas(p.countryCode));
-            return overseas <= MaximumOverseasPlayers && after.All(p => p != null && PlayerEligibilityPolicy.IsEligible(p.countryCode));
+            if (team == null || player == null) return false;
+
+            var projectedSquad = new List<PlayerRecord>(squads[franchiseId]);
+            foreach (AuctionLot committedLot in openLotsById.Values)
+            {
+                if (!ReferenceEquals(committedLot, excludedLot) &&
+                    committedLot.highestBidderFranchiseId == franchiseId)
+                    projectedSquad.Add(committedLot.player);
+            }
+
+            if (projectedSquad.Any(p => p != null && p.playerId == player.playerId) ||
+                projectedSquad.Count >= MaximumSquadSize) return false;
+            projectedSquad.Add(player);
+            int overseas = projectedSquad.Count(p => p != null && PlayerEligibilityPolicy.CountsAsOverseas(p.countryCode));
+            return overseas <= MaximumOverseasPlayers &&
+                projectedSquad.All(p => p != null && PlayerEligibilityPolicy.IsEligible(p.countryCode));
+        }
+
+        private long GetAvailablePurse(string franchiseId, AuctionLot excludedLot)
+        {
+            FranchiseRecord team = franchises.Find(t => t.franchiseId == franchiseId);
+            if (team == null || team.finance == null || team.finance.playerPurse <= 0) return 0L;
+
+            long available = team.finance.playerPurse;
+            foreach (AuctionLot committedLot in openLotsById.Values)
+            {
+                if (!ReferenceEquals(committedLot, excludedLot) &&
+                    committedLot.highestBidderFranchiseId == franchiseId)
+                {
+                    if (committedLot.currentBid >= available) return 0L;
+                    available -= committedLot.currentBid;
+                }
+            }
+            return available;
         }
 
         private void ValidateOpenLot(AuctionLot lot)
