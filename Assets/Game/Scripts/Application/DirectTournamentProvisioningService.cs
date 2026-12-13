@@ -16,23 +16,23 @@ namespace IPLLegends.Application
     public sealed class DirectTournamentProvisioningService
     {
         public const int DefaultTeamCount = 10;
-        public const int SquadSize = 18;
+        public const int SquadSize = 20;
         private const long StartingBudget = 1000000000L;
         private const long PlayerPurse = 800000000L;
         private const long OperationsReserve = 100000000L;
 
         private static readonly TeamSeed[] Seeds =
         {
-            new TeamSeed("Aravalli Falcons", "ARF", "Udaipur"),
-            new TeamSeed("Desert Strikers", "DST", "Jaisalmer"),
-            new TeamSeed("Coastal Comets", "CCM", "Kochi"),
-            new TeamSeed("Deccan Chargers XI", "DCX", "Hyderabad"),
-            new TeamSeed("Eastern Eagles", "EAE", "Kolkata"),
-            new TeamSeed("Himalayan Hawks", "HMH", "Dehradun"),
-            new TeamSeed("Metro Mavericks", "MMV", "Pune"),
-            new TeamSeed("Riverland Royals", "RLR", "Lucknow"),
-            new TeamSeed("Southern Spartans", "SSP", "Chennai"),
-            new TeamSeed("Western Warriors", "WWR", "Ahmedabad")
+            new TeamSeed("Rajputana Royals", "RR", "Udaipur", "BCR Cricket Stadium"),
+            new TeamSeed("Mumbai Indians", "MI", "Mumbai", "Wankhede Stadium"),
+            new TeamSeed("Chennai Super Kings", "CSK", "Chennai", "M. A. Chidambaram Stadium"),
+            new TeamSeed("Royal Challengers Bengaluru", "RCB", "Bengaluru", "M. Chinnaswamy Stadium"),
+            new TeamSeed("Sunrisers Hyderabad", "SRH", "Hyderabad", "Rajiv Gandhi International Stadium"),
+            new TeamSeed("Delhi Capitals", "DC", "Delhi", "Arun Jaitley Stadium"),
+            new TeamSeed("Gujarat Titans", "GT", "Ahmedabad", "Narendra Modi Stadium"),
+            new TeamSeed("Sikkim Stallions", "SIK", "Guwahati", "Barsapara Cricket Stadium (ACA Stadium)"),
+            new TeamSeed("Punjab Kings", "PBKS", "New Chandigarh", "Maharaja Yadavindra Singh International Cricket Stadium"),
+            new TeamSeed("Chhattisgarh Warriors", "CHW", "Raipur", "Shaheed Veer Narayan Singh International Cricket Stadium")
         };
 
         private readonly CareerSaveService saves;
@@ -74,7 +74,7 @@ namespace IPLLegends.Application
                         shortName = seed.ShortName,
                         city = seed.City,
                         homeGroundId = "direct-" + seed.ShortName.ToLowerInvariant() + "-ground",
-                        homeGroundName = seed.City + " Cricket Ground",
+                        homeGroundName = seed.Stadium,
                         homeGroundCity = seed.City
                     };
                     FranchiseRecord franchise = FranchiseService.CreateFranchise(
@@ -135,20 +135,61 @@ namespace IPLLegends.Application
             for (int i = 0; i < SquadSize; i++)
             {
                 PlayerRole role = RoleFor(i);
-                string name = "Club " + (teamIndex + 1) + " Player " + (i + 1);
-                string[] reserveCodes = { "NEP", "NED", "SCO", "USA" };
-                string[] reserveCountries = { "Nepal", "Netherlands", "Scotland", "United States" };
-                string countryCode = i >= 14 ? reserveCodes[i - 14] : "IND";
-                string countryName = i >= 14 ? reserveCountries[i - 14] : "India";
-                PlayerRecord player = PlayerRecord.Create(name, countryCode, countryName, 19 + (i % 14), role);
+                string countryCode = i >= 16 ? OverseasCountryFor(teamIndex, i - 16) : "IND";
+                string countryName = CountryName(countryCode);
+                string name = FictionalPlayerName(teamIndex, i, countryCode);
+                PlayerRecord player = PlayerRecord.Create(name, countryCode, countryName, 19 + ((teamIndex + i) % 14), role);
                 player.contract = PlayerContract.Create(career.franchise.franchiseId, 1000000L + (i * 100000L), 1);
-                player.attributes.batting = role == PlayerRole.Bowler ? 48 : 65;
-                player.attributes.bowling = role == PlayerRole.Batter || role == PlayerRole.WicketKeeperBatter ? 35 : 72;
-                player.attributes.wicketKeeping = role == PlayerRole.WicketKeeperBatter ? 80 : 0;
-                player.attributes.leadership = i == 1 ? 82 : 50;
+                player.attributes.batting = Math.Min(95, 58 + ((teamIndex * 7 + i * 3) % 31));
+                player.attributes.bowling = Math.Min(95, 52 + ((teamIndex * 5 + i * 4) % 36));
+                player.attributes.wicketKeeping = role == PlayerRole.WicketKeeperBatter ? 72 + ((teamIndex + i) % 20) : 0;
+                player.attributes.leadership = i == 1 ? 78 + (teamIndex % 15) : 45 + ((teamIndex + i) % 25);
                 player.bowlingStyle = CanBowlRole(role) ? BowlingStyle.RightArmMedium : BowlingStyle.None;
                 career.squad.Add(player);
             }
+        }
+
+        private static string OverseasCountryFor(int teamIndex, int slot)
+        {
+            string[] pool = { "AUS", "ENG", "WI", "SA", "NZ", "AFG", "SL", "IRE", "ZIM", "NEP", "NED", "SCO", "USA", "UAE", "NAM", "OMA" };
+            return pool[(teamIndex * 3 + slot * 4) % pool.Length];
+        }
+
+        private static string CountryName(string code)
+        {
+            switch (code)
+            {
+                case "IND": return "India";
+                case "AUS": return "Australia";
+                case "ENG": return "England";
+                case "WI": return "West Indies";
+                case "SA": return "South Africa";
+                case "NZ": return "New Zealand";
+                case "AFG": return "Afghanistan";
+                case "SL": return "Sri Lanka";
+                case "IRE": return "Ireland";
+                case "ZIM": return "Zimbabwe";
+                case "NEP": return "Nepal";
+                case "NED": return "Netherlands";
+                case "SCO": return "Scotland";
+                case "USA": return "United States";
+                case "UAE": return "United Arab Emirates";
+                case "NAM": return "Namibia";
+                case "OMA": return "Oman";
+                default: throw new InvalidOperationException("Unsupported generated nationality: " + code);
+            }
+        }
+
+        private static string FictionalPlayerName(int teamIndex, int playerIndex, string countryCode)
+        {
+            string[] first = { "Aarav", "Vihaan", "Kabir", "Arjun", "Reyansh", "Ishaan", "Dev", "Rudra", "Aditya", "Kiaan" };
+            string[] last = { "Rathore", "Mehta", "Shekhawat", "Bedi", "Kulkarni", "Rana", "Chauhan", "Patel", "Nair", "Deshmukh" };
+            string[] intlFirst = { "Liam", "Noah", "Oliver", "Ethan", "Mason", "Ryan", "Caleb", "Jaden", "Kai", "Daniel" };
+            string[] intlLast = { "Bennett", "Morgan", "Hayes", "Campbell", "Reid", "Williams", "Peters", "Joseph", "Taylor", "Clarke" };
+            int seed = (teamIndex * 11 + playerIndex * 7) % 10;
+            if (countryCode == "IND")
+                return first[seed] + " " + last[(seed + teamIndex + playerIndex) % 10];
+            return intlFirst[seed] + " " + intlLast[(seed + teamIndex + playerIndex) % 10] + " (" + countryCode + ")";
         }
 
         private static PlayingXISelection BuildPlayingXI(CareerSave career)
@@ -177,9 +218,11 @@ namespace IPLLegends.Application
         private static PlayerRole RoleFor(int index)
         {
             if (index == 0) return PlayerRole.WicketKeeperBatter;
-            if (index >= 1 && index <= 5) return PlayerRole.Batter;
-            if (index == 6 || index == 7) return PlayerRole.AllRounder;
-            if (index == 8) return PlayerRole.BowlingAllRounder;
+            if (index >= 1 && index <= 4) return PlayerRole.Batter;
+            if (index == 5 || index == 6 || index == 7 || index == 16) return PlayerRole.AllRounder;
+            if (index == 8 || index == 9 || index == 17) return PlayerRole.BowlingAllRounder;
+            if (index == 14) return PlayerRole.WicketKeeperBatter;
+            if (index == 15 || index == 18) return PlayerRole.Batter;
             return PlayerRole.Bowler;
         }
 
@@ -194,12 +237,14 @@ namespace IPLLegends.Application
             public readonly string Name;
             public readonly string ShortName;
             public readonly string City;
+            public readonly string Stadium;
 
-            public TeamSeed(string name, string shortName, string city)
+            public TeamSeed(string name, string shortName, string city, string stadium)
             {
                 Name = name;
                 ShortName = shortName;
                 City = city;
+                Stadium = stadium;
             }
         }
     }

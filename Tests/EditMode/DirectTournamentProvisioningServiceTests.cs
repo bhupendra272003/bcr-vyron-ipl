@@ -44,6 +44,7 @@ namespace IPLLegends.Tests
                 var composition = SquadCompositionPolicy.ValidateComplete(team.squad);
                 Assert.IsTrue(composition.IsValid, string.Join(" ", composition.Errors));
                 Assert.AreEqual(4, composition.OverseasPlayers);
+                Assert.IsFalse(team.squad.Any(p => p.countryCode == "PAK" || p.countryCode == "BAN"));
                 Assert.AreEqual(16, composition.IndianPlayers);
                 Assert.IsFalse(team.squad.Any(p => p.countryCode == "PAK" || p.countryCode == "BAN"));
                 Assert.IsTrue(PlayingXISelectionPolicy.Validate(team, team.playingXI).IsValid);
