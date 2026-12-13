@@ -35,7 +35,7 @@ namespace IPLLegends.Franchise
     {
         private static readonly List<StadiumRecord> Grounds = new List<StadiumRecord>
         {
-            Ground("bcr-cricket-stadium","BCR Cricket Stadium","Udaipur","RR",true,StadiumRoofStyle.DistinctiveCanopy,StadiumArchitectureStyle.ModernRegionalBowl,"Maroon, gold, warm stone","Original Udaipur home venue for Rajputana Royals; maroon and gold seating identity with a modern regional bowl.",""),
+            Ground("bcr-cricket-stadium","BCR Cricket Stadium","Udaipur","RR",true,StadiumRoofStyle.DistinctiveCanopy,StadiumArchitectureStyle.ModernRegionalBowl,"Royal black, antique gold, ivory","Original Udaipur home venue for Rajputana Royals; royal black seating identity with antique-gold and ivory accents in a modern regional bowl.",""),
             Ground("wankhede","Wankhede Stadium","Mumbai","MI",true,StadiumRoofStyle.PartialCanopy,StadiumArchitectureStyle.CompactUrbanBowl,"Blue, white, concrete","Compact coastal-city bowl; open sightlines, tiered stands, pavilion ends and strong night-match atmosphere.","https://www.mumbaiindians.com/stadium"),
             Ground("chepauk","M. A. Chidambaram Stadium","Chennai","CSK",true,StadiumRoofStyle.PartialCanopy,StadiumArchitectureStyle.HistoricUrbanOval,"Mustard yellow, navy, concrete","Historic urban oval; yellow seating tiers, selective white roof canopies and compact city surroundings.","https://www.iplt20.com/venues"),
             Ground("chinnaswamy","M. Chinnaswamy Stadium","Bengaluru","RCB",true,StadiumRoofStyle.PartialCanopy,StadiumArchitectureStyle.CompactUrbanBowl,"Red, black, dark grey","Compact city-centre stadium, vivid red/black crowd identity, roof canopy and intense floodlit atmosphere.","https://www.iplt20.com/venues"),
