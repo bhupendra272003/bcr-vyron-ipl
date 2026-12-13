@@ -76,6 +76,19 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void CareerWithoutAuctionCheckpointReloadsAsNoActiveAuction()
+        {
+            var saves = new CareerSaveService(directory);
+            CareerSave career = saves.CreateCareer("No Auction", GameMode.FranchiseAuction,
+                "IPL-2026", CreateFranchise("Owner", "OWN"));
+
+            CareerSave loaded = saves.LoadCareer(career.careerId);
+
+            Assert.IsNotNull(loaded);
+            Assert.IsNull(loaded.auction);
+        }
+
+        [Test]
         public void CareerSaveRejectsAuctionCheckpointWithUnknownBidLot()
         {
             var saves = new CareerSaveService(directory);
