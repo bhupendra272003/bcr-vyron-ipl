@@ -17,12 +17,22 @@ namespace IPLLegends.Application
 
         public static long PrepareTradeWindow(CareerSave career)
         {
-            if (career == null || career.gameMode != GameMode.DirectTournament || career.franchise == null || career.franchise.finance == null || career.squad == null || string.IsNullOrWhiteSpace(career.seasonId)) return 0L;
+            if (career == null || career.gameMode != GameMode.DirectTournament ||
+                career.franchise == null || career.franchise.finance == null ||
+                career.squad == null || string.IsNullOrWhiteSpace(career.seasonId)) return 0L;
             var finance = career.franchise.finance;
             if (!string.Equals(finance.tradeWindowBonusSeasonId, career.seasonId, StringComparison.Ordinal))
             {
                 finance.tradeWindowBonusSeasonId = career.seasonId;
-                finance.tradeWindowBonusRemaining = career.squad.Count == MaximumSquadSize ? FullSquadTradeWindowBonus : 0L;
+                finance.tradeWindowBonusRemaining = 0L;
+                finance.tradeWindowBonusGranted = false;
+            }
+            // Grant when the roster reaches 25, even if the trade window was opened earlier.
+            // The persisted flag prevents the allowance from being re-issued after it is spent.
+            if (!finance.tradeWindowBonusGranted && career.squad.Count == MaximumSquadSize)
+            {
+                finance.tradeWindowBonusRemaining = FullSquadTradeWindowBonus;
+                finance.tradeWindowBonusGranted = true;
             }
             return finance.tradeWindowBonusRemaining;
         }

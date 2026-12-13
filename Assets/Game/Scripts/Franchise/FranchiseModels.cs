@@ -75,6 +75,7 @@ namespace IPLLegends.Franchise
         public long tournamentPrizeEarnings;
         public long tradeWindowBonusRemaining;
         public string tradeWindowBonusSeasonId;
+        public bool tradeWindowBonusGranted;
 
         public static FranchiseFinance Create(long startingBudget, long playerPurse, long operationsReserve)
         {
