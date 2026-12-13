@@ -39,8 +39,9 @@ namespace IPLLegends.Presentation
         {
             franchiseId = string.IsNullOrWhiteSpace(teamId) ? "CSK" : teamId.Trim().ToUpperInvariant();
             role = playerRole;
-            kitColor = TeamKitColor(franchiseId);
-            trimColor = Color.Lerp(kitColor, Color.white, 0.42f);
+            FranchiseKitStyleCatalog.KitPalette palette = FranchiseKitStyleCatalog.Get(franchiseId);
+            kitColor = palette.Primary;
+            trimColor = palette.Trim;
             BuildRig();
         }
 
@@ -126,6 +127,7 @@ namespace IPLLegends.Presentation
             CreateAnchor("Right Hand", root.transform, new Vector3(0.36f, 0.88f, 0.12f));
             CreateAnchor("Head Look", root.transform, new Vector3(0f, 1.98f, 0f));
             BCRGroupSponsorBranding.CreateJerseySponsor(root.transform);
+            BCRGroupSponsorBranding.CreateOwnerSponsorPatch(root.transform, franchiseId);
 
             // Attach the presentation controller to every generated player and bind the
             // new visual root so later rebuilds cannot leave animation targeting stale objects.
