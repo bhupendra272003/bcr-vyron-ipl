@@ -70,13 +70,7 @@ namespace IPLLegends.Presentation
             return !string.IsNullOrWhiteSpace(branding.homeGroundId) && Configure(branding.homeGroundId);
         }
 
-        public bool ConfigureForFranchise(FranchiseBranding branding)
-        {
-            if (branding == null) return false;
-            if (!string.IsNullOrWhiteSpace(branding.shortName))
-                return ConfigureForFranchise(branding.shortName);
-            return !string.IsNullOrWhiteSpace(branding.homeGroundId) && Configure(branding.homeGroundId);
-        }
+
 
         public bool Configure(string requestedStadiumId)
         {
