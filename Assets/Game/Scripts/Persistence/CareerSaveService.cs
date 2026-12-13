@@ -181,6 +181,17 @@ namespace IPLLegends.Persistence
                 (result.superOverSeries == null || IsUnconfiguredSuperOverSeries(result.superOverSeries));
         }
 
+        private static bool IsUnconfiguredAuctionSnapshot(AuctionRoomSnapshot snapshot)
+        {
+            // JsonUtility can materialize a null nested reference as an empty object.
+            // A valid auction always has at least two franchises and their squad checkpoints.
+            return snapshot != null && snapshot.schemaVersion == 1 &&
+                (snapshot.franchises == null || snapshot.franchises.Count == 0) &&
+                (snapshot.squads == null || snapshot.squads.Count == 0) &&
+                (snapshot.openLots == null || snapshot.openLots.Count == 0) &&
+                (snapshot.bidEvents == null || snapshot.bidEvents.Count == 0);
+        }
+
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -195,6 +206,12 @@ namespace IPLLegends.Persistence
             career.careerRewardLedger = TournamentRewardLedger.FromSnapshot(career.careerRewardLedger).ExportSnapshot();
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
+            // JsonUtility may deserialize an absent nested auction field as an empty object.
+            // Treat only a completely empty checkpoint as no active auction; partial/corrupt data
+            // remains subject to strict validation below.
+            if (IsUnconfiguredAuctionSnapshot(career.auction))
+                career.auction = null;
+
             // Validate and canonicalize any in-progress auction by replaying its ordered bid log.
             // Older career files have no auction field and migrate as an empty checkpoint.
             if (career.auction != null)
