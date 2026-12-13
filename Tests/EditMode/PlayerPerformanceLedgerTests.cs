@@ -62,6 +62,16 @@ namespace IPLLegends.Tests
    l.RegisterDelivery(new DeliveryOutcome{strikerId="a",bowlerId="x",isWicket=true,wicketKind=WicketKind.Caught,dismissedPlayerId="a",fielderId="f"},"home","away");
    Assert.AreEqual(1,l.GetLeaderboard(PerformanceCategory.TopFielder)[0].performance.catches);
   }
+  [Test] public void EqualPrimaryValuesShareLeaderboardRank()
+  {
+   var l=new PlayerPerformanceLedger();l.BeginMatch("tie-match");
+   l.RegisterDelivery(Ball("batter-b","bowler",4),"team-b","team-x");
+   l.RegisterDelivery(Ball("batter-a","bowler",4),"team-a","team-x");
+   var board=l.GetLeaderboard(PerformanceCategory.OrangeCap);
+   Assert.AreEqual(2,board.Count);
+   Assert.AreEqual(board[0].rank,board[1].rank);
+   Assert.AreEqual(1,board[0].rank);
+  }
   [Test] public void TeamFilterRestrictsLeaderboard()
   {
    var l=new PlayerPerformanceLedger();l.BeginMatch("m1");
