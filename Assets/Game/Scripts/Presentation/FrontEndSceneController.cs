@@ -66,6 +66,7 @@ namespace IPLLegends.Presentation
         private const string Setup = "IPLLegends_MatchSetup";
         private const string Preview = "IPLLegends_Match_Blockout";
         private static string selectedCareerId;
+        private static string selectedDirectTournamentSeasonId = "";
         private static int selectedOvers = 20;
         private static GameMode selectedGameMode = GameMode.FranchiseAuction;
         private bool showModeSelection;
@@ -404,6 +405,30 @@ namespace IPLLegends.Presentation
         {
             GUILayout.Label("TEAM SELECTION");
             CareerSave c=SelectedCareer();
+            if (c == null && selectedGameMode == GameMode.DirectTournament &&
+                !string.IsNullOrWhiteSpace(selectedDirectTournamentSeasonId))
+            {
+                GUILayout.Label("CHOOSE YOUR FRANCHISE", GUI.skin.box);
+                GUILayout.Label("Select the team you want to manage before opening its squad and Playing XI.");
+                foreach (CareerSave team in careers)
+                {
+                    if (team == null || team.gameMode != GameMode.DirectTournament ||
+                        !string.Equals(team.seasonId, selectedDirectTournamentSeasonId, StringComparison.Ordinal) ||
+                        team.franchise == null || team.franchise.branding == null) continue;
+                    string label = team.franchise.branding.franchiseName + "  •  " +
+                        team.franchise.branding.city + "  •  " + team.franchise.branding.homeGroundName;
+                    if (GUILayout.Button(label, GUILayout.Height(54)))
+                    {
+                        selectedCareerId = team.careerId;
+                        activeCareer = team;
+                        opponentCareerId = "";
+                        showDirectTradeWindow = false;
+                        message = "Selected " + team.franchise.branding.franchiseName + ". Review its squad and Playing XI.";
+                    }
+                }
+                if (GUILayout.Button("BACK TO FRANCHISE HUB")) SceneNavigator.Load(Hub);
+                return;
+            }
             if (c==null) { GUILayout.Label("Select a valid saved career first."); if(GUILayout.Button("FRANCHISE HUB")) SceneNavigator.Load(Hub); return; }
             var b=c.franchise.branding;
             GUILayout.Label("YOUR FRANCHISE",GUI.skin.box); GUILayout.Label(b.franchiseName+" ("+b.shortName+")");
@@ -897,12 +922,14 @@ namespace IPLLegends.Presentation
                 List<CareerSave> teams = provisioning.CreateOrLoad(tournamentKey);
                 if (teams == null || teams.Count < 2)
                     throw new InvalidOperationException("The tournament needs at least two valid teams.");
-                selectedCareerId = teams[0].careerId;
+                selectedDirectTournamentSeasonId = teams[0].seasonId;
+                selectedCareerId = "";
                 selectedGameMode = GameMode.DirectTournament;
-                activeCareer = saves.LoadCareer(selectedCareerId);
+                activeCareer = null;
                 opponentCareerId = "";
                 Refresh();
-                showDirectTradeWindow = !activeCareer.directTradeWindowClosed;
+                showDirectTradeWindow = false;
+                message = "Tournament created. Choose your franchise to manage its squad.";
                 SceneNavigator.Load(Teams);
             }
             catch (Exception ex)
