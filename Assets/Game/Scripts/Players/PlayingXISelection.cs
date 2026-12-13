@@ -55,7 +55,7 @@ namespace IPLLegends.Players
             if (result.OverseasCount > MaximumOverseasPlayers) result.Errors.Add("A playing XI may contain no more than four overseas players.");
             int bowlingOptions = 0;
             foreach (PlayerRecord selectedPlayer in selected.Values)
-                if (CanBowl(selectedPlayer)) bowlingOptions++;
+                if (CountsAsBowlingOption(selectedPlayer)) bowlingOptions++;
             if (bowlingOptions < MinimumBowlingOptions)
                 result.Errors.Add("A playing XI must include at least five bowling options (bowlers or bowling-capable all-rounders).");
             Require(selected, selection.captainId, "Captain", result);
@@ -68,16 +68,20 @@ namespace IPLLegends.Players
                 result.Errors.Add("Wicketkeeper must have the keeper role or a wicketkeeping rating of at least 60.");
             if (striker != null && nonStriker != null && striker.playerId == nonStriker.playerId)
                 result.Errors.Add("Opening batters must be different players.");
-            if (bowler != null && !CanBowl(bowler)) result.Errors.Add("Opening bowler must be available and bowling-capable.");
+            if (bowler != null && (bowler.playerId == selection.wicketKeeperId || (bowler.condition != null && bowler.condition.injuryStatus == PlayerInjuryStatus.Injured))) result.Errors.Add("Opening bowler must be a non-wicketkeeper who is not injured.");
             return result;
         }
-        public static bool CanBowl(PlayerRecord p)
+        public static bool CountsAsBowlingOption(PlayerRecord p)
         {
             if (p == null || string.IsNullOrWhiteSpace(p.playerId)) return false;
             if (p.condition != null && p.condition.injuryStatus == PlayerInjuryStatus.Injured) return false;
-            return p.role == PlayerRole.Bowler || p.role == PlayerRole.BowlingAllRounder ||
-                p.role == PlayerRole.AllRounder || (p.attributes != null && p.attributes.bowling >= 60);
+            if (p.role == PlayerRole.Bowler || p.role == PlayerRole.BowlingAllRounder ||
+                p.role == PlayerRole.AllRounder) return true;
+            // A genuine part-timer needs both a recorded bowling style and usable skill.
+            // The default rating alone must not turn every batter into a bowling option.
+            return p.attributes != null && p.bowlingStyle != BowlingStyle.None && p.attributes.bowling >= 45;
         }
+        public static bool CanBowl(PlayerRecord p) => CountsAsBowlingOption(p);
         private static PlayerRecord Require(Dictionary<string, PlayerRecord> selected, string id, string label, PlayingXIValidationResult result)
         {
             if (string.IsNullOrWhiteSpace(id)) { result.Errors.Add(label + " must be assigned."); return null; }
