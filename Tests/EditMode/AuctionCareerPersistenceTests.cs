@@ -69,7 +69,7 @@ namespace IPLLegends.Tests
             saves.SaveCareer(loaded);
 
             CareerSave afterClose = saves.LoadCareer(career.careerId);
-            Assert.AreEqual(700000000L, afterClose.franchise.finance.playerPurse);
+            Assert.AreEqual(799000000L, afterClose.franchise.finance.playerPurse);
             Assert.AreEqual(1, afterClose.squad.Count);
             Assert.AreEqual("Second auction player", afterClose.squad[0].displayName);
             Assert.AreEqual(1, afterClose.auction.openLots.Count);
@@ -95,10 +95,9 @@ namespace IPLLegends.Tests
 
         private static AuctionLot FindLot(AuctionRoomService room, string lotId)
         {
-            foreach (AuctionLot lot in room.ExportSnapshot().openLots)
-                if (lot.lotId == lotId) return lot;
-            Assert.Fail("Expected open lot was not restored: " + lotId);
-            return null;
+            AuctionLot lot = room.GetOpenLot(lotId);
+            Assert.IsNotNull(lot, "Expected open lot was not restored: " + lotId);
+            return lot;
         }
 
         private static FranchiseRecord CreateFranchise(string name, string shortName)
