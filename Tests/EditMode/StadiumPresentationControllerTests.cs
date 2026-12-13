@@ -42,7 +42,7 @@ namespace IPLLegends.Tests
         [Test]
         public void FranchiseSelectionAutomaticallyLoadsItsPrimaryHomeGround()
         {
-            string[] franchises = { "CSK", "DC", "GT", "KKR", "LSG", "MI", "PBKS", "RR", "RCB", "SRH" };
+            string[] franchises = { "RR", "MI", "CSK", "RCB", "SRH", "DC", "GT", "AG", "PBKS", "KKR" };
             GameObject host = new GameObject("M125_HomeGroundSelectionTestHost");
             try
             {
