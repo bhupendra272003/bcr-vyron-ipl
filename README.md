@@ -17,7 +17,7 @@ Published 2027 retentions plus the 9 Dec PBKS–GT trade; auction list as publis
 Run Window → General → Test Runner → EditMode. Android build requires licensed Unity 2022.3 LTS and installed Android modules.
 
 ## Roadmap and limits
-Phase 1: career data, squad rules, trade/auction decision logic, season formats, shared deterministic sim engine, playoffs, awards and save foundation. Phase 2: live 3D batting/bowling/fielding, touch controls and physics. Phase 3: detailed stadiums, kits, player models, animations, audio and optimisation. Phase 1 does not claim production-grade 3D gameplay.
+Phase 1: career data, squad rules, trade/auction decision logic, season formats, shared deterministic sim engine, 14 league matches per team, six-team playoffs, awards and local save foundation. Phase 2: live 3D batting/bowling/fielding, touch controls and physics. Phase 3: detailed stadiums, kits, player models, animations, audio and optimisation. Phase 1 does not claim production-grade 3D gameplay.
 
 ## Legal
 Fan-made game for personal use. IPL names and logos belong to their owners.
