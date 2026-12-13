@@ -21,7 +21,8 @@ namespace IPLLegends.Presentation
         {
             PerformanceCategory.OrangeCap, PerformanceCategory.PurpleCap, PerformanceCategory.MostFours,
             PerformanceCategory.MostSixes, PerformanceCategory.BestStrikeRate, PerformanceCategory.BestBattingAverage,
-            PerformanceCategory.BestEconomy, PerformanceCategory.BestBowlingFigures, PerformanceCategory.MostCatches,
+            PerformanceCategory.BestEconomy, PerformanceCategory.BestBowlingFigures, PerformanceCategory.MostDotBalls,
+            PerformanceCategory.MostMaidens, PerformanceCategory.MostCatches,
             PerformanceCategory.MostRunOuts, PerformanceCategory.MostStumpings, PerformanceCategory.TopFielder
         };
 
@@ -138,6 +139,8 @@ namespace IPLLegends.Presentation
                 case PerformanceCategory.BestBattingAverage: return player.BattingAverage.ToString("0.0") + " avg";
                 case PerformanceCategory.BestEconomy: return player.Economy.ToString("0.00") + " econ";
                 case PerformanceCategory.BestBowlingFigures: return player.wickets + "/" + player.runsConceded;
+                case PerformanceCategory.MostDotBalls: return player.dotBalls + " dot balls";
+                case PerformanceCategory.MostMaidens: return player.maidens + " maidens";
                 case PerformanceCategory.MostCatches: return player.catches + " catches";
                 case PerformanceCategory.MostRunOuts: return player.runOuts + " run-outs";
                 case PerformanceCategory.MostStumpings: return player.stumpings + " stumpings";
@@ -158,6 +161,8 @@ namespace IPLLegends.Presentation
                 case PerformanceCategory.BestBattingAverage: return "Best Batting Average";
                 case PerformanceCategory.BestEconomy: return "Best Bowling Economy";
                 case PerformanceCategory.BestBowlingFigures: return "Best Bowling Figures";
+                case PerformanceCategory.MostDotBalls: return "Most Dot Balls";
+                case PerformanceCategory.MostMaidens: return "Most Maiden Overs";
                 case PerformanceCategory.MostCatches: return "Most Catches";
                 case PerformanceCategory.MostRunOuts: return "Most Run-outs";
                 case PerformanceCategory.MostStumpings: return "Most Stumpings";
