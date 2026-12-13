@@ -68,7 +68,8 @@ namespace IPLLegends.Presentation
         private static string selectedCareerId;
         private static int selectedOvers = 20;
         private static GameMode selectedGameMode = GameMode.FranchiseAuction;
-        private bool showModeSelection;\n        private bool showGraphicsSettings;
+        private bool showModeSelection;
+        private bool showGraphicsSettings;
         private string opponentCareerId = "";
         private bool homeBatsFirst = true;
         private readonly CareerSaveService saves = new CareerSaveService();
