@@ -85,5 +85,48 @@ namespace IPLLegends.Tests
             Assert.IsFalse(batch.IsSuccess);
             StringAssert.Contains("HTTP", batch.errors[0]);
         }
+
+        
+        [Test]
+        public void ImportsBomReorderedHeadersCrLfAndEscapedMultilineNames()
+        {
+            string csv = "\uFEFFage,displayName,basePrice,role,countryName,countryCode\r\n" +
+                "24,\"O\"\"Neil,\r\n Junior\",2500000,Batter,India,IND\r\n";
+            PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                csv, "Reviewed roster", "https://example.org/roster", "2026");
+
+            Assert.IsTrue(batch.IsSuccess, string.Join(" ", batch.errors));
+            Assert.AreEqual(1, batch.entries.Count);
+            Assert.AreEqual("O\"Neil,\r\n Junior", batch.entries[0].player.displayName);
+            Assert.AreEqual(2, batch.entries[0].sourceRow);
+        }
+
+        [Test]
+        public void RejectsDuplicateHeadersBeforeReadingPlayerRows()
+        {
+            string csv = "displayName,countryCode,countryName,age,role,basePrice,AGE\n" +
+                "Player One,IND,India,24,Batter,1000000,24";
+            PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                csv, "Source", "", "2026");
+
+            Assert.IsFalse(batch.IsSuccess);
+            Assert.AreEqual(0, batch.entries.Count);
+            StringAssert.Contains("Duplicate CSV header", batch.errors[0]);
+        }
+
+        [Test]
+        public void MixedValidAndInvalidRowsNeverReportBatchSuccess()
+        {
+            string csv = Header +
+                "\nValid Player,IND,India,24,Batter,1000000" +
+                "\nInvalid Player,IND,India,15,Bowler,1000000";
+            PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                csv, "Source", "", "2026");
+
+            Assert.IsFalse(batch.IsSuccess);
+            Assert.AreEqual(1, batch.entries.Count);
+            Assert.AreEqual(1, batch.errors.Count);
+            StringAssert.Contains("Row 3", batch.errors[0]);
+        }
     }
 }
