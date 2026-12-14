@@ -15,7 +15,7 @@ namespace IPLLegends.Presentation
             KitPalette p;
             switch ((code ?? "").Trim().ToUpperInvariant())
             {
-                case "RR": p = new KitPalette(H("#64111F"), H("#D4AF37"), H("#F4E6B8")); break;
+                case "RR": p = new KitPalette(H("#101010"), H("#D4AF37"), H("#E5E4E2")); break;
                 case "MI": p = new KitPalette(H("#004BA0"), H("#D1AB3E"), Color.white); break;
                 case "CSK": p = new KitPalette(H("#F9CD05"), H("#0081C8"), Color.white); break;
                 case "RCB": p = new KitPalette(H("#C8102E"), H("#111111"), H("#D4AF37")); break;
