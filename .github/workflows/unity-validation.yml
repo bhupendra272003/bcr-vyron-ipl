@@ -1,4 +1,7 @@
 name: Unity validation
+concurrency:
+  group: bcr-unity-validation-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [main]
