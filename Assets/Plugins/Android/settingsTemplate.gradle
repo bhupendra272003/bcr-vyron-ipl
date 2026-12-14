@@ -7,6 +7,9 @@ pluginManagement {
     }
 }
 
+include ':launcher', ':unityLibrary'
+**INCLUDES**
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
@@ -18,6 +21,3 @@ dependencyResolutionManagement {
         }
     }
 }
-
-include ':launcher', ':unityLibrary'
-**INCLUDES**
