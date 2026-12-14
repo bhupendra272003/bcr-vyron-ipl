@@ -35,3 +35,12 @@ Every imported player record must retain:
 - an explicit verification state.
 
 Never present fictional seed names as real players. Do not infer a franchise's final 2027 squad before the 16 December auction has concluded and official results are published.
+
+
+## Direct Tournament safety gate (M144)
+
+- Fresh Direct Tournament saves are blocked until a complete, source-verified roster has been imported for each selected franchise.
+- The previous deterministic name generator produced fictional names and synthetic player attributes. That seed path has been removed; it must never be presented as a real-player squad.
+- Existing Direct Tournament saves with at least 20 players remain subject to composition and Playing XI validation. This change does not certify the provenance of legacy saves; those require a separate audit before being described as verified.
+- The importer template is a schema, not a populated official roster. Do not populate it with guessed player names, ages, roles, or reserve prices.
+- The current auction list is not sufficient to fill ten custom squads with one Associate player each. Completion remains blocked until a separately sourced Associate pool is reviewed or the user explicitly changes that rule.
