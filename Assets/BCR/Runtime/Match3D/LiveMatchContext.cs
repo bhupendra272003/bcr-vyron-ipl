@@ -1,2 +1,2 @@
-using BCR.IPL.Data;using BCR.IPL.Core;
-namespace BCR.IPL.Match3D{public static class LiveMatchContext{public static TeamData Home,Away;public static SeasonSettings Settings;public static MatchResult LastResult;public static bool IsPractice,IsQuickMatch;public static void Clear(){Home=null;Away=null;Settings=null;LastResult=null;IsPractice=false;IsQuickMatch=false;}}}
+using System.Collections.Generic;using BCR.IPL.Data;using BCR.IPL.Core;
+namespace BCR.IPL.Match3D{public static class LiveMatchContext{public static TeamData Home,Away;public static List<PlayerData> HomeBench,AwayBench;public static string HomeImpactPlayerId,AwayImpactPlayerId;public static SeasonSettings Settings;public static MatchResult LastResult;public static bool IsPractice,IsQuickMatch;public static void Clear(){Home=null;Away=null;HomeBench=null;AwayBench=null;HomeImpactPlayerId=string.Empty;AwayImpactPlayerId=string.Empty;Settings=null;LastResult=null;IsPractice=false;IsQuickMatch=false;}}}

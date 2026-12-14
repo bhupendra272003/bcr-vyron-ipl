@@ -161,7 +161,42 @@ namespace BCR.IPL.Tests
             Assert.AreEqual(0, innings.legalBalls);
         }
 
-        static TeamData BuildTeam(string id)
+
+        [Test]
+        public void ImpactSubstitutionRequiresInningsBreakAndPreservesXI()
+        {
+            var team = BuildTeam("H");
+            var bench = new List<PlayerData> { new PlayerData { id = "impact", fullName = "Impact", role = PlayerRole.Bowler } };
+            PlayerData replaced;
+            string reason;
+            Assert.IsFalse(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact", false, false, out replaced, out reason));
+            Assert.AreEqual(11, team.players.Count);
+            Assert.AreEqual(1, bench.Count);
+            Assert.IsTrue(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact", true, false, out replaced, out reason));
+            Assert.IsNotNull(replaced);
+            Assert.AreEqual(11, team.players.Count);
+            Assert.IsTrue(team.players.Exists(p => p.id == "impact"));
+            Assert.IsTrue(bench.Exists(p => p.id == replaced.id));
+            Assert.GreaterOrEqual(team.players.FindAll(SquadRules.IsBowlingOption).Count, 5);
+        }
+
+        [Test]
+        public void ImpactSubstitutionRejectsFifthOverseasAndDuplicateUse()
+        {
+            var team = BuildTeam("H");
+            for (int i = 5; i <= 8; i++) team.players[i].isOverseas = true;
+            var bench = new List<PlayerData> { new PlayerData { id = "impact-os", fullName = "Overseas Impact", role = PlayerRole.Batter, isOverseas = true } };
+            PlayerData replaced;
+            string reason;
+            Assert.IsFalse(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact-os", true, false, out replaced, out reason));
+            Assert.AreEqual(11, team.players.Count);
+            var domesticImpact = new PlayerData { id = "impact-dom", fullName = "Domestic Impact", role = PlayerRole.Batter };
+            bench.Add(domesticImpact);
+            Assert.IsTrue(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact-dom", true, false, out replaced, out reason));
+            Assert.IsNotNull(replaced);
+            Assert.IsFalse(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact-dom", true, true, out replaced, out reason));
+        }
+\n        static TeamData BuildTeam(string id)
         {
             var team = new TeamData { id = id, name = id };
             for (int i = 0; i < 11; i++)
