@@ -31,6 +31,28 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void RajputanaJerseyUsesTheExistingOwnerLogoResource()
+        {
+            Assert.AreEqual("OwnerLogo_RR", BCRGroupSponsorBranding.GetOwnerLogoResourceKey("RR"));
+            Texture2D ownerLogo = Resources.Load<Texture2D>("OwnerLogo_RR");
+            Assert.IsNotNull(ownerLogo, "The repository's Rajputana Royals owner logo must load offline.");
+
+            GameObject host = new GameObject("M148_RajputanaOwnerLogoTest");
+            try
+            {
+                GameObject patch = BCRGroupSponsorBranding.CreateOwnerSponsorPatch(host.transform, "RR");
+                Assert.IsNotNull(patch);
+                Transform logo = patch.transform.Find("Owner_Sponsor_Logo");
+                Assert.IsNotNull(logo, "Rajputana's jersey must display the owner image, not only a text fallback.");
+                Assert.AreSame(ownerLogo, logo.GetComponent<Renderer>().sharedMaterial.mainTexture);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void StadiumCreatesFourOfficialBCRGroupSponsorBoards()
         {
             GameObject host = new GameObject("M127_StadiumSponsorTest");
