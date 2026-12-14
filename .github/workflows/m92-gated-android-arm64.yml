@@ -9,6 +9,7 @@ on:
       - feature/m134-game-mode-selection
       - feature/fresh-complete-rebuild
       - feature/m139-fixed-franchise-auction
+      - feature/m140-roster-provenance-intake
 
 permissions:
   contents: read
