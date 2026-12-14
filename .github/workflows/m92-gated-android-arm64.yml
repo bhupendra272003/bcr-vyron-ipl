@@ -15,6 +15,7 @@ on:
       - feature/m143-auction-existing-squad-integrity
       - feature/m144-no-fabricated-direct-rosters
       - feature/m145-explicit-roster-review-gate
+      - feature/m146-squad-registration-boundary-tests
 
 permissions:
   contents: read
