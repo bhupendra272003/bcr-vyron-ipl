@@ -40,7 +40,7 @@ namespace BCR.IPL.Tests
                     id = "B" + i,
                     fullName = "Beta " + i,
                     role = i == 0 ? PlayerRole.WicketKeeper : i < 6 ? PlayerRole.Bowler : PlayerRole.Batter,
-                    isAssociate = i == 0 || i == 1
+                    isAssociate = i == 0
                 });
             }
             db.teams.Add(alpha);
@@ -50,6 +50,7 @@ namespace BCR.IPL.Tests
 
             Assert.IsFalse(career.Trade("A", "A1", "B0", 0),
                 "Beta must not trade away its only associate player.");
+            career.For("B").players[1].isAssociate = true;
             Assert.IsFalse(career.Trade("A", "A0", "B2", 0),
                 "Alpha must not trade away its only associate player.");
             Assert.AreEqual(1, career.For("A").players.FindAll(p => p.isAssociate).Count);
