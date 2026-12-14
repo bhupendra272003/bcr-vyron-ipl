@@ -16,6 +16,7 @@ on:
       - feature/m144-no-fabricated-direct-rosters
       - feature/m145-explicit-roster-review-gate
       - feature/m146-squad-registration-boundary-tests
+      - feature/m147-android-launcher-branding
 
 permissions:
   contents: read
