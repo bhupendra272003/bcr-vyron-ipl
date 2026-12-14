@@ -21,6 +21,42 @@ namespace BCR.IPL.Tests
         }
 
         [Test]
+        public void TradesCannotLeaveEitherFranchiseWithoutAnAssociatePlayer()
+        {
+            var db = new TeamDatabase();
+            var alpha = new TeamData { id = "A", name = "Alpha" };
+            var beta = new TeamData { id = "B", name = "Beta" };
+            for (int i = 0; i < 18; i++)
+            {
+                alpha.players.Add(new PlayerData
+                {
+                    id = "A" + i,
+                    fullName = "Alpha " + i,
+                    role = i == 0 ? PlayerRole.WicketKeeper : i < 6 ? PlayerRole.Bowler : PlayerRole.Batter,
+                    isAssociate = i == 0
+                });
+                beta.players.Add(new PlayerData
+                {
+                    id = "B" + i,
+                    fullName = "Beta " + i,
+                    role = i == 0 ? PlayerRole.WicketKeeper : i < 6 ? PlayerRole.Bowler : PlayerRole.Batter,
+                    isAssociate = i == 0 || i == 1
+                });
+            }
+            db.teams.Add(alpha);
+            db.teams.Add(beta);
+            var career = new CareerService(db);
+            career.Start(CareerMode.TradeWindow, "A", TournamentFormat.T20);
+
+            Assert.IsFalse(career.Trade("A", "A1", "B0", 0),
+                "Beta must not trade away its only associate player.");
+            Assert.IsFalse(career.Trade("A", "A0", "B2", 0),
+                "Alpha must not trade away its only associate player.");
+            Assert.AreEqual(1, career.For("A").players.FindAll(p => p.isAssociate).Count);
+            Assert.AreEqual(2, career.For("B").players.FindAll(p => p.isAssociate).Count);
+        }
+
+        [Test]
         public void UserControlsSelectedFranchiseWhetherHomeOrAway()
         {
             LiveMatchContext.Clear();
