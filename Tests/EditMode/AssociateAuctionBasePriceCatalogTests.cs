@@ -16,6 +16,13 @@ namespace IPLLegends.Tests
         }
 
         [Test]
+        public void RejectsUndefinedTier()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                AssociateAuctionBasePriceCatalog.GetBasePrice("NEP", (AssociatePlayerTier)999));
+        }
+
+        [Test]
         public void RejectsFullMemberAndBlockedCountries()
         {
             Assert.Throws<ArgumentException>(() =>
