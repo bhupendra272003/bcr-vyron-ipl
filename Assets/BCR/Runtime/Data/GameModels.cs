@@ -1,6 +1,6 @@
 using System;using System.Collections.Generic;using UnityEngine;
 namespace BCR.IPL.Data{
-public enum PlayerRole{Batter,Bowler,AllRounder,WicketKeeper} public enum TournamentFormat{FiveOver,TenOver,T20} public enum CareerMode{TradeWindow,FullAuction} public enum Difficulty{Easy,Medium,Hard}
+public enum PlayerRole{Batter=0,Bowler=1,AllRounder=2,WicketKeeper=3} public enum TournamentFormat{FiveOver,TenOver,T20} public enum CareerMode{TradeWindow,FullAuction} public enum Difficulty{Easy,Medium,Hard}
 [Serializable] public class PlayerRatings{[Range(1,100)]public int batting=60,power=60,timing=60,pace=50,spin=50,accuracy=50,fielding=60,fitness=70;public int Overall=>(batting+power+timing+pace+spin+accuracy+fielding+fitness)/8;}
 [Serializable] public class PlayerSeasonStats{public int matches,runs,ballsFaced,fours,sixes,wickets,ballsBowled,runsConceded,catches;public float StrikeRate=>ballsFaced==0?0:runs*100f/ballsFaced;public float Economy=>ballsBowled==0?0:runsConceded*6f/ballsBowled;}
 [Serializable] public class PlayerData{public string id,fullName,nationality,battingStyle,bowlingStyle,currentTeamId,previousTeamId;public PlayerRole role;public bool isOverseas,isAssociate,isAvailable=true;public int age=25,basePriceLakh=30;public PlayerRatings ratings=new PlayerRatings();public PlayerSeasonStats seasonStats=new PlayerSeasonStats();public PlayerData Clone()=>JsonUtility.FromJson<PlayerData>(JsonUtility.ToJson(this));}
