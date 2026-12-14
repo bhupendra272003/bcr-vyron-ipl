@@ -14,6 +14,7 @@ on:
       - feature/m142-associate-eligibility-regression
       - feature/m143-auction-existing-squad-integrity
       - feature/m144-no-fabricated-direct-rosters
+      - feature/m145-explicit-roster-review-gate
 
 permissions:
   contents: read
