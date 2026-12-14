@@ -332,7 +332,7 @@ namespace IPLLegends.Presentation
             GUILayout.Space(12);
             GUILayout.Label("CHOOSE YOUR GAME MODE", GUI.skin.box);
             GUILayout.Label("Both modes are designed for offline play.");
-            if (GUILayout.Button("FRANCHISE OWNER / PLAYER AUCTION", GUILayout.Height(58)))
+            if (GUILayout.Button("SELECT TEAM & PLAYER AUCTION", GUILayout.Height(58)))
             {
                 selectedGameMode = GameMode.FranchiseAuction;
                 SceneNavigator.Load(Hub);
