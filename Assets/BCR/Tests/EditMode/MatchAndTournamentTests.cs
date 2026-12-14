@@ -4,6 +4,7 @@ using NUnit.Framework;
 using BCR.IPL.Data;
 using BCR.IPL.Core;
 using BCR.IPL.AI;
+using BCR.IPL.Match3D;
 
 namespace BCR.IPL.Tests
 {
@@ -17,6 +18,22 @@ namespace BCR.IPL.Tests
             Assert.AreEqual(quota, MatchRules.BowlerQuota(format));
             Assert.IsTrue(MatchRules.CanBowl((quota * 6) - 1, quota));
             Assert.IsFalse(MatchRules.CanBowl(quota * 6, quota));
+        }
+
+        [Test]
+        public void UserControlsSelectedFranchiseWhetherHomeOrAway()
+        {
+            LiveMatchContext.Clear();
+            LiveMatchContext.UserTeamId = "AWAY";
+            Assert.IsFalse(LiveMatchContext.IsUserBatting("HOME"));
+            Assert.IsTrue(LiveMatchContext.IsUserBatting("AWAY"));
+
+            LiveMatchContext.UserTeamId = "HOME";
+            Assert.IsTrue(LiveMatchContext.IsUserBatting("HOME"));
+            Assert.IsFalse(LiveMatchContext.IsUserBatting("AWAY"));
+
+            LiveMatchContext.Clear();
+            Assert.IsFalse(LiveMatchContext.IsUserBatting("HOME"));
         }
 
         [Test]
