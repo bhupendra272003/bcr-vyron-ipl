@@ -382,8 +382,15 @@ namespace BCR.IPL.Tests
                     awayRuns = 139
                 });
                 CareerSaveService.Save(expected);
+                var newer = new CareerSave
+                {
+                    userTeamId = "MI",
+                    phase = "Awards",
+                    settings = new SeasonSettings { format = TournamentFormat.T20 }
+                };
+                CareerSaveService.Save(newer);
 
-                File.Copy(primary, backup, true);
+                Assert.IsTrue(File.Exists(backup), "A successful save must retain the previous valid save.");
                 File.WriteAllText(primary, "{corrupt json");
                 var recovered = CareerSaveService.Load();
 

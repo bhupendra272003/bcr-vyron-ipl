@@ -41,12 +41,8 @@ namespace BCR.IPL.SaveSystem
                 throw;
             }
 
-            // The primary save is now in place. A leftover backup is safe to remove.
-            if (File.Exists(BackupName))
-            {
-                try { File.Delete(BackupName); }
-                catch (Exception e) { Debug.LogWarning("Could not remove old career backup: " + e.Message); }
-            }
+            // Keep the previous primary as a one-generation recovery point.
+            // It will be rotated on the next successful save.
         }
 
         public static CareerSave Load()
