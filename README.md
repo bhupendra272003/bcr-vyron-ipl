@@ -33,7 +33,7 @@ The game does not require a server or make runtime network calls. Career saves a
 ## Implemented in this build
 - 10-team offline roster database, including Rajputana Royals (RR) and Assam Guardians (AG).
 - Squad validation (18–25 players, maximum eight overseas, associate player requirement, 11-player selection with maximum four overseas and Impact Player candidate), trade decisions, local career save/resume, selectable 5/10/20-over formats.
-- Auction room with role-based player sets, dynamic bid increments, AI bidding, unsold rounds and purse/squad-limit checks. Full RTM retention logic and more nuanced real-auction set sequencing remain on the roadmap.
+- Auction room with role-based player sets, dynamic bid increments, AI bidding, unsold rounds and purse/squad-limit checks. One-use RTM retention is supported only when an auction-pool record has a verified `previousTeamId`; the current 2027 auction pool does not yet provide those former-franchise mappings, so RTM is safely unavailable for those records rather than guessing.
 - 14 league fixtures per team, points/NRR, six-team playoff bracket, simulation and season awards.
 - Reference-led premium black/navy/gold UI: two-column career/quick-match/practice tiles, dark card navigation, broadcast-style scoreboard and commentary panels, context-aware batting/bowling controls, functional line/length sliders.
 - Procedural 3D cricket ground, team-colour low-poly player rigs, swipe/tap batting, defend/loft/run, bowling line/length controls, pace/spin and variations, field layout toggle, camera toggle, ball trail/physics, DRS review prompt, generated SFX and BCR sponsor boards.
