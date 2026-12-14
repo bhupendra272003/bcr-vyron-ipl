@@ -228,7 +228,7 @@ namespace BCR.IPL.Tests
             Assert.IsNotNull(replaced);
             Assert.IsFalse(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact-dom", true, true, out replaced, out reason));
         }
-\n
+
         [Test]
         public void ImpactSubstitutionPreservesOnlyWicketkeeper()
         {
