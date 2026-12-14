@@ -10,6 +10,7 @@ on:
       - feature/fresh-complete-rebuild
       - feature/m139-fixed-franchise-auction
       - feature/m140-roster-provenance-intake
+      - feature/m141-roster-import-edge-tests
 
 permissions:
   contents: read
