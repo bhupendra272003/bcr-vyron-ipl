@@ -1,5 +1,0 @@
-using System;using System.Linq;using BCR.IPL.Data;using BCR.IPL.Core;
-namespace BCR.IPL.AI{
-public static class AuctionAI{public static int DecideBid(PlayerData p,int bid,int purse,int slots,int overseas,int roster,Random rng){if(p==null||rng==null||roster>=SquadRules.Max||slots<=0||purse<bid||p.isOverseas&&overseas>=8)return 0;int ceiling=Math.Min(purse,Math.Max(p.basePriceLakh,p.ratings.Overall*(roster<18?35:roster<22?18:5)/10+p.basePriceLakh));return bid<=ceiling&&rng.NextDouble()<.62?Math.Min(ceiling,bid+20):0;}}
-public static class TradeAI{public static bool Accept(PlayerData incoming,PlayerData outgoing,int cash,int purse){if(incoming==null||purse<cash)return false;int iv=incoming.ratings.Overall*10+incoming.basePriceLakh,ov=outgoing==null?0:outgoing.ratings.Overall*10+outgoing.basePriceLakh;return iv<=ov+cash*2+150;}}
-}
