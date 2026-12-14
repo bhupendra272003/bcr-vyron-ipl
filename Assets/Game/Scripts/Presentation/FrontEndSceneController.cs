@@ -32,14 +32,14 @@ namespace IPLLegends.Presentation
         public static string GetTitle(GameMode mode)
         {
             return mode == GameMode.FranchiseAuction
-                ? "FRANCHISE OWNER / PLAYER AUCTION"
+                ? "SELECT TEAM & PLAYER AUCTION"
                 : "DIRECT TOURNAMENT";
         }
 
         public static string GetDescription(GameMode mode)
         {
             return mode == GameMode.FranchiseAuction
-                ? "Build your franchise, manage its purse and assemble a squad through player signings."
+                ? "Choose one of the ten existing teams, manage its purse and build the squad in the auction room."
                 : "Skip the auction. Choose a franchise, manage its squad and Playing XI, then play the offline tournament.";
         }
     }
@@ -47,9 +47,9 @@ namespace IPLLegends.Presentation
     /// <summary>Single source for the user-facing BCR GROUP brand identity.</summary>
     public static class FrontEndBrandingIdentity
     {
-        public const string GameTitle = "BHUPENDRA IPL LEGENDS";
+        public const string GameTitle = "BCR's IPL";
         public const string CompanyName = "BCR GROUP";
-        public const string Tagline = "A Cricket Franchise Experience";
+        public const string Tagline = "Designed by BCR Group";
         public const string LogoResourceName = "BCRGroupLogo";
 
         public static Texture2D LoadOfficialLogo()
