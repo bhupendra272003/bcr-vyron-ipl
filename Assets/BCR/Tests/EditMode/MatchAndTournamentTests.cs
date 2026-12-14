@@ -100,6 +100,32 @@ namespace BCR.IPL.Tests
             Assert.IsTrue(result.winnerTeamId == home.id || result.winnerTeamId == away.id);
         }
 
+
+        [Test]
+        public void BattingOrderRotatesForOddRunsOverEndAndWicket()
+        {
+            var innings = new InningsState();
+            innings.AdvanceBatters(1, false, false, 11);
+            Assert.AreEqual(1, innings.strikerIndex);
+            Assert.AreEqual(0, innings.nonStrikerIndex);
+
+            innings.AdvanceBatters(0, false, true, 11);
+            Assert.AreEqual(0, innings.strikerIndex);
+            Assert.AreEqual(1, innings.nonStrikerIndex);
+
+            innings.AdvanceBatters(0, true, false, 11);
+            Assert.AreEqual(2, innings.strikerIndex);
+            Assert.AreEqual(1, innings.nonStrikerIndex);
+            Assert.AreEqual(3, innings.nextBatterIndex);
+        }
+
+        [Test]
+        public void ChaseCompletesOnlyAfterScoreExceedsTarget()
+        {
+            Assert.IsFalse(MatchRules.ChaseComplete(150, 150));
+            Assert.IsTrue(MatchRules.ChaseComplete(151, 150));
+        }
+
         static TeamData BuildTeam(string id)
         {
             var team = new TeamData { id = id, name = id };
