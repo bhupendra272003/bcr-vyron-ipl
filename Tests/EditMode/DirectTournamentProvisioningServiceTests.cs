@@ -35,7 +35,7 @@ namespace IPLLegends.Tests
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(
                 () => service.CreateOrLoad("NO-ROSTER-SEASON"));
 
-            StringAssert.Contains("source-verified player roster", error.Message);
+            StringAssert.Contains("no imported roster", error.Message);
             StringAssert.Contains("will not generate fictional player names", error.Message);
             Assert.IsEmpty(saves.ListCareers(),
                 "A failed roster preflight must not leave partially created franchise saves.");

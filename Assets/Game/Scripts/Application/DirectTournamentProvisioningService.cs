@@ -58,6 +58,26 @@ namespace IPLLegends.Application
                     string.Equals(c.seasonId, seasonId, StringComparison.Ordinal))
                 .ToList();
 
+            // Preflight every selected franchise before changing any save. A URL citation
+            // is not verification: every player must have explicit human-review evidence.
+            for (int i = 0; i < teamCount; i++)
+            {
+                TeamSeed seed = Seeds[i];
+                CareerSave candidate = existing.Find(c => c.franchise != null &&
+                    c.franchise.branding != null &&
+                    string.Equals(c.franchise.branding.shortName, seed.ShortName, StringComparison.Ordinal));
+                if (candidate == null)
+                    throw new InvalidOperationException(seed.Name +
+                        " has no imported roster. Import and review a real-player roster before creating this season.");
+                if (candidate.squad == null || candidate.squad.Count < SquadSize)
+                    throw new InvalidOperationException(seed.Name +
+                        " has fewer than 20 imported players; refusing to start an incomplete tournament.");
+                foreach (PlayerRecord player in candidate.squad)
+                    if (!PlayerRosterReviewService.IsManuallyReviewed(player))
+                        throw new InvalidOperationException(seed.Name +
+                            " contains a player without explicit manual source review. A cited URL alone is not verification.");
+            }
+
             var result = new List<CareerSave>(teamCount);
             for (int i = 0; i < teamCount; i++)
             {
@@ -68,7 +88,7 @@ namespace IPLLegends.Application
 
                 if (career == null)
                     throw new InvalidOperationException(seed.Name +
-                        " has no imported, source-verified player roster. Direct Tournament will not generate fictional player names. " +
+                        " has no imported roster. Direct Tournament will not generate fictional player names. " +
                         "Import and review a real-player roster before creating this season.");
                 else if (string.IsNullOrWhiteSpace(career.franchise.branding.ownerName))
                 {

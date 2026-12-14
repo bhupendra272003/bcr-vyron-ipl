@@ -128,5 +128,55 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, batch.errors.Count);
             StringAssert.Contains("Row 3", batch.errors[0]);
         }
+
+        [Test]
+        public void ManualReviewRequiresCitedHttpSourceReviewerAndNotes()
+        {
+            PlayerRecord player = PlayerRosterImportService.ImportCsv(
+                Header + "\\nReview Candidate,IND,India,24,Batter,1000000",
+                "Official source", "https://example.org/roster", "2027").entries[0].player;
+
+            Assert.IsFalse(PlayerRosterReviewService.IsManuallyReviewed(player));
+            Assert.Throws<System.ArgumentException>(() =>
+                PlayerRosterReviewService.MarkManuallyReviewed(player, "", "Checked identity"));
+            Assert.Throws<System.ArgumentException>(() =>
+                PlayerRosterReviewService.MarkManuallyReviewed(player, "Reviewer", ""));
+            Assert.IsFalse(PlayerRosterReviewService.IsManuallyReviewed(player));
+
+            PlayerRosterReviewService.MarkManuallyReviewed(
+                player, "BCR roster reviewer", "Matched player name and nationality against cited official roster.");
+
+            Assert.AreEqual(PlayerRosterVerificationStatus.ManuallyReviewed,
+                player.rosterProvenance.verificationStatus);
+            Assert.IsTrue(PlayerRosterReviewService.IsManuallyReviewed(player));
+            Assert.Greater(player.rosterProvenance.reviewedUtcTicks, 0);
+        }
+
+        [Test]
+        public void SourceCitedOrUserProvidedRecordsCannotPassManualReviewGate()
+        {
+            PlayerRosterImportBatch cited = PlayerRosterImportService.ImportCsv(
+                Header + "\\nCited Player,IND,India,24,Batter,1000000",
+                "Source", "https://example.org/roster", "2027");
+            PlayerRosterImportBatch supplied = PlayerRosterImportService.ImportCsv(
+                Header + "\\nSupplied Player,IND,India,24,Batter,1000000",
+                "User file", "", "2027");
+
+            Assert.IsFalse(PlayerRosterReviewService.IsManuallyReviewed(cited.entries[0].player));
+            Assert.IsFalse(PlayerRosterReviewService.IsManuallyReviewed(supplied.entries[0].player));
+        }
+
+        [Test]
+        public void ManualReviewRejectsMissingOrInvalidSourceUrl()
+        {
+            PlayerRecord player = PlayerRosterImportService.ImportCsv(
+                Header + "\\nLocal Player,IND,India,24,Batter,1000000",
+                "User file", "", "2027").entries[0].player;
+
+            Assert.Throws<System.InvalidOperationException>(() =>
+                PlayerRosterReviewService.MarkManuallyReviewed(
+                    player, "Reviewer", "Checked identity against an official source."));
+            Assert.IsFalse(PlayerRosterReviewService.IsManuallyReviewed(player));
+        }
     }
 }

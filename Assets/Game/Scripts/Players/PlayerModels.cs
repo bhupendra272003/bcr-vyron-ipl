@@ -18,6 +18,9 @@ namespace IPLLegends.Players
         public string season;
         public long importedUtcTicks;
         public PlayerRosterVerificationStatus verificationStatus = PlayerRosterVerificationStatus.UserProvided;
+        public string reviewedBy;
+        public string reviewNotes;
+        public long reviewedUtcTicks;
     }
 
     [Serializable]
