@@ -78,6 +78,38 @@ namespace BCR.IPL.Tests
             Assert.AreEqual(22, career.UserSquad.players[0].seasonStats.ballsFaced);
         }
 
+
+        [Test]
+        public void LiveMatchBenchStatsPersistAfterImpactSubstitution()
+        {
+            var db = new TeamDatabase();
+            var team = new TeamData { id = "A", name = "Alpha" };
+            for (int i = 0; i < 18; i++)
+                team.players.Add(new PlayerData
+                {
+                    id = "P" + i,
+                    fullName = "Player " + i,
+                    role = i == 0 ? PlayerRole.WicketKeeper :
+                           i < 6 ? PlayerRole.Bowler : PlayerRole.Batter
+                });
+            db.teams.Add(team);
+            var career = new CareerService(db);
+            career.Start(CareerMode.TradeWindow, "A", TournamentFormat.T20);
+            var live = team.Clone();
+            live.players = career.PlayingXIFor("A");
+            var bench = career.BenchFor("A");
+            Assert.Greater(bench.Count, 0);
+            bench[0].seasonStats.runs = 29;
+            bench[0].seasonStats.ballsFaced = 14;
+
+            career.RecordLiveResult(new MatchResult(), live, null, bench, null);
+
+            var savedBenchPlayer = career.UserSquad.players.Find(p => p.id == bench[0].id);
+            Assert.IsNotNull(savedBenchPlayer);
+            Assert.AreEqual(29, savedBenchPlayer.seasonStats.runs);
+            Assert.AreEqual(14, savedBenchPlayer.seasonStats.ballsFaced);
+        }
+
         [Test]
         public void AuctionAiRejectsInvalidBidState()
         {
@@ -184,7 +216,7 @@ namespace BCR.IPL.Tests
         public void ImpactSubstitutionRejectsFifthOverseasAndDuplicateUse()
         {
             var team = BuildTeam("H");
-            for (int i = 5; i <= 8; i++) team.players[i].isOverseas = true;
+            for (int i = 1; i <= 4; i++) team.players[i].isOverseas = true;
             var bench = new List<PlayerData> { new PlayerData { id = "impact-os", fullName = "Overseas Impact", role = PlayerRole.Batter, isOverseas = true } };
             PlayerData replaced;
             string reason;
