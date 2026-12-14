@@ -245,7 +245,7 @@ namespace BCR.IPL.Tests
             Assert.IsNotNull(replaced);
             Assert.AreNotEqual(PlayerRole.WicketKeeper, replaced.role);
             Assert.AreEqual(11, team.players.Count);
-            Assert.AreEqual(1, team.players.Count(p => p.role == PlayerRole.WicketKeeper));
+            Assert.AreEqual(1, team.players.FindAll(p => p.role == PlayerRole.WicketKeeper).Count);
         }
 
         static TeamData BuildTeam(string id)
