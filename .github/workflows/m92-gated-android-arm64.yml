@@ -11,6 +11,7 @@ on:
       - feature/m139-fixed-franchise-auction
       - feature/m140-roster-provenance-intake
       - feature/m141-roster-import-edge-tests
+      - feature/m142-associate-eligibility-regression
 
 permissions:
   contents: read
