@@ -8,6 +8,7 @@ on:
       - feature/m133-tournament-prizes-trophy-cabinet
       - feature/m134-game-mode-selection
       - feature/fresh-complete-rebuild
+      - feature/m139-fixed-franchise-auction
 
 permissions:
   contents: read
@@ -115,7 +116,7 @@ jobs:
           buildsPath: Build
           androidExportType: androidPackage
           containerRegistryImageVersion: 4
-          buildMethod: IPLLegends.EditorTools.AndroidBuildPipeline.BuildAndroidApk
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
           allowDirtyBuild: true
 
       - name: Verify APK output and calculate SHA-256
