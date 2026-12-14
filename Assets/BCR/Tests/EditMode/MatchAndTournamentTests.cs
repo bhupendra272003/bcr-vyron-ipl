@@ -248,6 +248,55 @@ namespace BCR.IPL.Tests
             Assert.AreEqual(1, team.players.FindAll(p => p.role == PlayerRole.WicketKeeper).Count);
         }
 
+        [Test]
+        public void RtmIsRestrictedToOriginalFranchiseAndConsumesOneToken()
+        {
+            var db = new TeamDatabase();
+            db.teams.Add(new TeamData { id = "RR", name = "Rajputana Royals", retainedPurseLakh = 1000 });
+            db.teams.Add(new TeamData { id = "DC", name = "Delhi Capitals", retainedPurseLakh = 1000 });
+            db.auctionPool.Add(new PlayerData
+            {
+                id = "released-rr-player",
+                fullName = "Released RR Player",
+                currentTeamId = "FREE",
+                previousTeamId = "RR",
+                basePriceLakh = 50,
+                role = PlayerRole.Batter
+            });
+            var career = new CareerService(db);
+            career.Start(CareerMode.FullAuction, "RR", TournamentFormat.T20);
+
+            Assert.IsTrue(career.CanUseRTM("RR", "released-rr-player", 100));
+            Assert.IsFalse(career.CanUseRTM("DC", "released-rr-player", 100));
+            Assert.IsTrue(career.UseRTM("RR", "released-rr-player", 100));
+            Assert.AreEqual(1, career.UserSquad.players.Count);
+            Assert.AreEqual(900, career.UserSquad.purseLakh);
+            Assert.AreEqual(0, career.UserSquad.rtmTokensRemaining);
+            Assert.IsFalse(career.CanUseRTM("RR", "released-rr-player", 100));
+        }
+
+        [Test]
+        public void RtmRejectsInsufficientPurseAndDisabledSetting()
+        {
+            var db = new TeamDatabase();
+            db.teams.Add(new TeamData { id = "RR", name = "Rajputana Royals", retainedPurseLakh = 40 });
+            db.auctionPool.Add(new PlayerData
+            {
+                id = "released-rr-player",
+                fullName = "Released RR Player",
+                currentTeamId = "FREE",
+                previousTeamId = "RR",
+                basePriceLakh = 50,
+                role = PlayerRole.Batter
+            });
+            var career = new CareerService(db);
+            career.Start(CareerMode.FullAuction, "RR", TournamentFormat.T20);
+            Assert.IsFalse(career.CanUseRTM("RR", "released-rr-player", 50));
+
+            career.Save.settings.rtmEnabled = false;
+            Assert.IsFalse(career.CanUseRTM("RR", "released-rr-player", 30));
+        }
+
         static TeamData BuildTeam(string id)
         {
             var team = new TeamData { id = id, name = id };

@@ -1,6 +1,6 @@
 {
   "dataVersion": 4,
-  "rosterSnapshot": "TATA IPL 2027 retention list 18 Nov 2026; PBKS-GT trade update 9 Dec 2026; official 2027 auction list 3 Dec 2026. Auction not yet held on 13 Dec 2026.; IPL 2027 retained-player roles reconciled against franchise/auction role groups on 2026-12-14",
+  "rosterSnapshot": "TATA IPL 2027 retention list 18 Nov 2026; PBKS-GT trade update 9 Dec 2026; official 2027 auction list 3 Dec 2026. Auction not yet held on 13 Dec 2026.; IPL 2027 retained-player roles reconciled against franchise/auction role groups on 2026-12-14; released-player previousTeamId values mapped from official IPL 2027 release list (17 Nov 2026)",
   "teams": [
     {
       "id": "CSK",
@@ -4892,7 +4892,8 @@
         "fitness": 80
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "DC"
     },
     {
       "id": "shimron-hetmyer-FREE",
@@ -4917,7 +4918,8 @@
         "fitness": 82
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RR"
     },
     {
       "id": "sineth-jayawardena-FREE",
@@ -5017,7 +5019,8 @@
         "fitness": 90
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "CSK"
     },
     {
       "id": "duan-jansen-FREE",
@@ -5092,7 +5095,8 @@
         "fitness": 70
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "KKR"
     },
     {
       "id": "shamar-springer-FREE",
@@ -5142,7 +5146,8 @@
         "fitness": 74
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "LSG"
     },
     {
       "id": "connor-esterhuizen-FREE",
@@ -5167,7 +5172,8 @@
         "fitness": 76
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "LSG"
     },
     {
       "id": "kusal-mendis-FREE",
@@ -5217,7 +5223,8 @@
         "fitness": 80
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "KKR"
     },
     {
       "id": "shai-hope-FREE",
@@ -5267,7 +5274,8 @@
         "fitness": 84
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "KKR"
     },
     {
       "id": "anrich-nortje-FREE",
@@ -5292,7 +5300,8 @@
         "fitness": 86
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "LSG"
     },
     {
       "id": "avesh-khan-FREE",
@@ -5317,7 +5326,8 @@
         "fitness": 88
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "LSG"
     },
     {
       "id": "deepak-chahar-FREE",
@@ -5342,7 +5352,8 @@
         "fitness": 90
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "MI"
     },
     {
       "id": "jaydev-unadkat-FREE",
@@ -5367,7 +5378,8 @@
         "fitness": 92
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "SRH"
     },
     {
       "id": "matheesha-pathirana-FREE",
@@ -5392,7 +5404,8 @@
         "fitness": 94
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "KKR"
     },
     {
       "id": "trent-boult-FREE",
@@ -5417,7 +5430,8 @@
         "fitness": 70
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "MI"
     },
     {
       "id": "tushar-deshpande-FREE",
@@ -5442,7 +5456,8 @@
         "fitness": 72
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RR"
     },
     {
       "id": "allah-mohammad-ghazanfar-FREE",
@@ -5592,7 +5607,8 @@
         "fitness": 84
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "MI"
     },
     {
       "id": "nitish-rana-FREE",
@@ -5667,7 +5683,8 @@
         "fitness": 90
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "DC"
     },
     {
       "id": "shahrukh-khan-FREE",
@@ -5692,7 +5709,8 @@
         "fitness": 92
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "LSG"
     },
     {
       "id": "uday-saharan-FREE",
@@ -5942,7 +5960,8 @@
         "fitness": 86
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RR"
     },
     {
       "id": "mahli-beardman-FREE",
@@ -6042,7 +6061,8 @@
         "fitness": 94
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "SRH"
     },
     {
       "id": "sonny-baker-FREE",
@@ -6117,7 +6137,8 @@
         "fitness": 74
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "KKR"
     },
     {
       "id": "emanjot-singh-chahal-FREE",
@@ -6142,7 +6163,8 @@
         "fitness": 76
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RR"
     },
     {
       "id": "karan-lal-FREE",
@@ -6192,7 +6214,8 @@
         "fitness": 80
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RCB"
     },
     {
       "id": "nachiket-bhute-FREE",
@@ -6242,7 +6265,8 @@
         "fitness": 84
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RR"
     },
     {
       "id": "robin-minz-FREE",
@@ -6267,7 +6291,8 @@
         "fitness": 86
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "MI"
     },
     {
       "id": "chetan-sakariya-FREE",
@@ -6317,7 +6342,8 @@
         "fitness": 90
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "LSG"
     },
     {
       "id": "simarjeet-singh-FREE",
@@ -6417,7 +6443,8 @@
         "fitness": 72
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "RR"
     },
     {
       "id": "blessing-muzarabani-FREE",
@@ -6442,7 +6469,8 @@
         "fitness": 74
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "KKR"
     },
     {
       "id": "dilshan-madushanka-FREE",
@@ -6517,7 +6545,8 @@
         "fitness": 80
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "previousTeamId": "SRH"
     },
     {
       "id": "umesh-yadav-FREE",
