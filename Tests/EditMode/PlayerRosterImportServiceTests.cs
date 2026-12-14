@@ -128,5 +128,46 @@ namespace IPLLegends.Tests
             Assert.AreEqual(1, batch.errors.Count);
             StringAssert.Contains("Row 3", batch.errors[0]);
         }
+
+        
+        [TestCase("0", "Base price must be a positive")]
+        [TestCase("-100", "Base price must be a positive")]
+        [TestCase("999999999999999999999999", "Base price must be a positive")]
+        public void RejectsZeroNegativeAndOverflowingBasePrices(string price, string expectedError)
+        {
+            string csv = Header + "\\nPlayer One,IND,India,24,Batter," + price;
+            PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                csv, "Source", "", "2026");
+
+            Assert.IsFalse(batch.IsSuccess);
+            Assert.AreEqual(0, batch.entries.Count);
+            StringAssert.Contains(expectedError, batch.errors[0]);
+        }
+
+        [TestCase("IN", "Country code must contain exactly three letters")]
+        [TestCase("I2D", "Country code must contain exactly three letters")]
+        [TestCase("INDIA", "Country code must contain exactly three letters")]
+        public void RejectsMalformedCountryCodes(string code, string expectedError)
+        {
+            string csv = Header + "\\nPlayer One," + code + ",India,24,Batter,1000000";
+            PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                csv, "Source", "", "2026");
+
+            Assert.IsFalse(batch.IsSuccess);
+            Assert.AreEqual(0, batch.entries.Count);
+            StringAssert.Contains(expectedError, batch.errors[0]);
+        }
+
+        [Test]
+        public void RejectsUnknownRoleInsteadOfSilentlyDefaulting()
+        {
+            string csv = Header + "\\nPlayer One,IND,India,24,Coach,1000000";
+            PlayerRosterImportBatch batch = PlayerRosterImportService.ImportCsv(
+                csv, "Source", "", "2026");
+
+            Assert.IsFalse(batch.IsSuccess);
+            Assert.AreEqual(0, batch.entries.Count);
+            StringAssert.Contains("Role must be", batch.errors[0]);
+        }
     }
 }
