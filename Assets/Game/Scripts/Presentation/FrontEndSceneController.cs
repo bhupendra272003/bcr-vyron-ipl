@@ -326,7 +326,7 @@ namespace IPLLegends.Presentation
             SquadCompositionResult squad = SquadCompositionPolicy.ValidateComplete(latest.squad);
             if (!squad.IsValid)
             {
-                message = "Complete a valid 18–25 player squad first: " + string.Join(" ", squad.Errors);
+                message = "The verified player roster is not available for this career yet. No manual registration is required; install the sourced roster pack first.";
                 return;
             }
             PlayingXIValidationResult xi = PlayingXISelectionPolicy.Validate(latest, latest.playingXI);
@@ -561,7 +561,7 @@ namespace IPLLegends.Presentation
             GUILayout.Label("PLAYING XI SELECTION", GUI.skin.box);
             GUILayout.Label("Choose exactly 11 contracted players. The four-overseas-player limit is checked when saving.");
             if (squad.Count == 0)
-                GUILayout.Label("Register players above before selecting your Playing XI.");
+                GUILayout.Label("A verified squad pack is required before Playing XI selection. Manual player registration is disabled.", FrontEndUiStyles.muted);
 
             int selectedCount = 0;
             for (int i = 0; i < squad.Count; i++)
@@ -663,54 +663,51 @@ namespace IPLLegends.Presentation
 
         private void RenderSquad(CareerSave career)
         {
-            GUILayout.Space(10); GUILayout.Label("CAREER SQUAD  ("+(career.squad==null?0:career.squad.Count)+"/25)",GUI.skin.box);
+            List<PlayerRecord> squad = squads.GetSquad(career.careerId);
+            GUILayout.Space(10f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label("SQUAD OVERVIEW", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("CONTRACTED PLAYERS  " + squad.Count + " / 25", FrontEndUiStyles.pill);
+
             if (career.gameMode == GameMode.FranchiseAuction)
             {
                 if (career.auction != null)
                 {
-                    if (GUILayout.Button("RESUME SAVED PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                    if (GUILayout.Button("RESUME PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
                         ResumeSavedAuction(career);
                 }
-                else if (GUILayout.Button("SET UP NEW PLAYER AUCTION", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
+                else
                 {
-                    showAuctionSetup = !showAuctionSetup;
-                    message = "";
+                    GUILayout.Label("Your selected franchise is ready. The verified auction player pool must be installed before bidding can begin.", FrontEndUiStyles.muted);
+                    if (GUILayout.Button("AUCTION PLAYER POOL STATUS", FrontEndUiStyles.secondaryButton, GUILayout.Height(46f)))
+                        message = "No verified auction player pool is bundled in this build. Manual player registration is intentionally disabled; the sourced player pool must be packaged first.";
                 }
+            }
 
-                if (showAuctionSetup)
+            if (squad.Count == 0)
+            {
+                GUILayout.Space(6f);
+                GUILayout.Label(career.gameMode == GameMode.DirectTournament
+                    ? "Verified franchise squads are not installed in this build yet. You will not need to register players one by one."
+                    : "Your auction squad will be assembled through bidding. Manual player registration is not part of Auction mode.",
+                    FrontEndUiStyles.muted);
+            }
+            else
+            {
+                foreach (PlayerRecord player in squad)
                 {
-                    GUILayout.BeginVertical(GUI.skin.box);
-                    GUILayout.Label("BCR FIXED-FRANCHISE AUCTION", FrontEndUiStyles.sectionTitle);
-                    IList<FranchiseBranding> fixedOpponents =
-                        FixedFranchiseCatalog.CreateAiOpponents(career.franchise.branding.shortName);
-                    GUILayout.Label("Your team: " + career.franchise.branding.franchiseName);
-                    GUILayout.Label("AI opponents: " + fixedOpponents.Count + "  •  Total franchises: " +
-                        (fixedOpponents.Count + 1) + "/10");
-                    foreach (FranchiseBranding opponent in fixedOpponents)
-                        GUILayout.Label(opponent.shortName + "  •  " + opponent.franchiseName + " — " + opponent.city);
-                    GUILayout.Label("No franchise creation or custom opponent setup. All ten teams come from the fixed BCR catalog.");
-                    if (GUILayout.Button("START AUCTION WITH 10 FIXED FRANCHISES", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
-                        StartNewAuction(career);
-                    if (GUILayout.Button("CANCEL", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
-                        showAuctionSetup = false;
-                    GUILayout.EndVertical();
+                    if (player == null) continue;
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(player.displayName + "  •  " + player.role + "  •  " + player.countryCode);
+                    if (GUILayout.Button("RELEASE", GUILayout.Width(90)))
+                    {
+                        squads.ReleasePlayer(career.careerId, player.playerId);
+                        activeCareer = saves.LoadCareer(career.careerId);
+                        message = "Released " + player.displayName + " from the active squad.";
+                    }
+                    GUILayout.EndHorizontal();
                 }
             }
-            List<PlayerRecord> squad=squads.GetSquad(career.careerId);
-            if(squad.Count==0) GUILayout.Label("No players registered. Add players using verified roster information; entries are stored locally.");
-            foreach(PlayerRecord player in squad)
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(player.displayName+"  •  "+player.role+"  •  "+player.countryCode);
-                if(GUILayout.Button("RELEASE",GUILayout.Width(90))) { squads.ReleasePlayer(career.careerId,player.playerId); activeCareer=saves.LoadCareer(career.careerId); message="Released "+player.displayName+" from the active squad."; }
-                GUILayout.EndHorizontal();
-            }
-            GUILayout.Space(12f);
-            GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label("SQUAD MANAGEMENT", FrontEndUiStyles.sectionTitle);
-            GUILayout.Label("Add, review and release locally saved player contracts.");
-            if (GUILayout.Button("OPEN PLAYER REGISTRATION  +", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
-            { showPlayerRegistration = true; message = ""; }
             GUILayout.EndVertical();
         }
         private void EnsureDefaultAuctionOpponent()
