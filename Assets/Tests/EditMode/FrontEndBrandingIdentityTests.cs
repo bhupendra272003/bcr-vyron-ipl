@@ -9,9 +9,9 @@ namespace IPLLegends.Tests
         [Test]
         public void UsesExactOfficialGameTitleCompanyAndTagline()
         {
-            Assert.AreEqual("BHUPENDRA IPL LEGENDS", FrontEndBrandingIdentity.GameTitle);
+            Assert.AreEqual("BCR\u0027s IPL", FrontEndBrandingIdentity.GameTitle);
             Assert.AreEqual("BCR GROUP", FrontEndBrandingIdentity.CompanyName);
-            Assert.AreEqual("A Cricket Franchise Experience", FrontEndBrandingIdentity.Tagline);
+            Assert.AreEqual("Designed by BCR Group", FrontEndBrandingIdentity.Tagline);
         }
 
         [Test]
