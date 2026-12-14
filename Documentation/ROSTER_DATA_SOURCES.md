@@ -44,3 +44,12 @@ Never present fictional seed names as real players. Do not infer a franchise's f
 - Existing Direct Tournament saves with at least 20 players remain subject to composition and Playing XI validation. This change does not certify the provenance of legacy saves; those require a separate audit before being described as verified.
 - The importer template is a schema, not a populated official roster. Do not populate it with guessed player names, ages, roles, or reserve prices.
 - The current auction list is not sufficient to fill ten custom squads with one Associate player each. Completion remains blocked until a separately sourced Associate pool is reviewed or the user explicitly changes that rule.
+
+
+## Explicit review gate (M145)
+
+- Importing a row with a URL records `SourceCited`; it does not certify the player's identity.
+- Direct Tournament now requires every player in every selected squad to be `ManuallyReviewed`, with reviewer identity, review notes, review timestamp, source name, season, and a valid HTTP(S) source URL.
+- The review service records this human attestation explicitly. It does not independently verify that the cited page is authoritative; the reviewer must compare the player identity and nationality against the cited source.
+- All selected franchises are preflighted before any career save is changed, preventing a later missing/under-reviewed squad from leaving a partially provisioned tournament.
+- Roster-to-career import/provisioning UI is still a separate integration task; the CSV importer currently validates and returns a batch but does not automatically create ten franchise careers.
