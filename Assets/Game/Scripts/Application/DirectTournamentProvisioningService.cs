@@ -67,32 +67,18 @@ namespace IPLLegends.Application
                     string.Equals(c.franchise.branding.shortName, seed.ShortName, StringComparison.Ordinal));
 
                 if (career == null)
-                {
-                    var branding = new FranchiseBranding
-                    {
-                        franchiseName = seed.Name,
-                        shortName = seed.ShortName,
-                        city = seed.City,
-                        ownerName = seed.Owner,
-                        homeGroundId = StadiumIdFor(seed.ShortName),
-                        homeGroundName = seed.Stadium,
-                        homeGroundCity = seed.City
-                    };
-                    FranchiseRecord franchise = FranchiseService.CreateFranchise(
-                        branding, StartingBudget, PlayerPurse, OperationsReserve);
-                    career = saves.CreateCareer("Direct Tournament - " + seed.Name,
-                        GameMode.DirectTournament, seasonId, franchise);
-                }
+                    throw new InvalidOperationException(seed.Name +
+                        " has no imported, source-verified player roster. Direct Tournament will not generate fictional player names. " +
+                        "Import and review a real-player roster before creating this season.");
                 else if (string.IsNullOrWhiteSpace(career.franchise.branding.ownerName))
                 {
                     // Backfill ownership metadata for careers created before owner data was added.
                     career.franchise.branding.ownerName = seed.Owner;
                 }
 
-                if (career.squad == null || career.squad.Count == 0)
-                    SeedSquad(career, i);
-                if (career.squad.Count < SquadSize)
-                    throw new InvalidOperationException(seed.Name + " has fewer than 20 players; refusing to start an invalid tournament.");
+                if (career.squad == null || career.squad.Count < SquadSize)
+                    throw new InvalidOperationException(seed.Name +
+                        " has fewer than 20 imported players; refusing to start an incomplete tournament.");
                 if (!PlayingXISelectionPolicy.Validate(career, career.playingXI).IsValid)
                     career.playingXI = BuildPlayingXI(career);
 
@@ -154,78 +140,6 @@ namespace IPLLegends.Application
         }
 
 
-
-        private void SeedSquad(CareerSave career, int teamIndex)
-        {
-            career.squad = new List<PlayerRecord>(SquadSize);
-            for (int i = 0; i < SquadSize; i++)
-            {
-                PlayerRole role = RoleFor(i);
-                string countryCode = i < 16 ? "IND" :
-                    i == 16 ? AssociateCountryFor(teamIndex) : FullMemberCountryFor(teamIndex, i - 17);
-                string countryName = CountryName(countryCode);
-                string name = FictionalPlayerName(teamIndex, i, countryCode);
-                PlayerRecord player = PlayerRecord.Create(name, countryCode, countryName, 19 + ((teamIndex + i) % 14), role);
-                player.contract = PlayerContract.Create(career.franchise.franchiseId, 1000000L + (i * 100000L), 1);
-                player.attributes.batting = Math.Min(95, 58 + ((teamIndex * 7 + i * 3) % 31));
-                player.attributes.bowling = Math.Min(95, 52 + ((teamIndex * 5 + i * 4) % 36));
-                player.attributes.wicketKeeping = role == PlayerRole.WicketKeeperBatter ? 72 + ((teamIndex + i) % 20) : 0;
-                player.attributes.leadership = i == 1 ? 78 + (teamIndex % 15) : 45 + ((teamIndex + i) % 25);
-                player.bowlingStyle = CanBowlRole(role) ? BowlingStyle.RightArmMedium : BowlingStyle.None;
-                career.squad.Add(player);
-            }
-        }
-
-        private static string AssociateCountryFor(int teamIndex)
-        {
-            string[] pool = { "NEP", "NED", "SCO", "USA", "NAM", "UAE", "OMA", "CAN", "PNG", "UGA" };
-            return pool[teamIndex % pool.Length];
-        }
-
-        private static string FullMemberCountryFor(int teamIndex, int slot)
-        {
-            string[] pool = { "AUS", "ENG", "WI", "SA", "NZ", "AFG", "SL", "ZIM" };
-            return pool[(teamIndex * 3 + slot * 2) % pool.Length];
-        }
-
-        private static string CountryName(string code)
-        {
-            switch (code)
-            {
-                case "IND": return "India";
-                case "AUS": return "Australia";
-                case "ENG": return "England";
-                case "WI": return "West Indies";
-                case "SA": return "South Africa";
-                case "NZ": return "New Zealand";
-                case "AFG": return "Afghanistan";
-                case "SL": return "Sri Lanka";
-                case "ZIM": return "Zimbabwe";
-                case "NEP": return "Nepal";
-                case "NED": return "Netherlands";
-                case "SCO": return "Scotland";
-                case "USA": return "United States";
-                case "UAE": return "United Arab Emirates";
-                case "NAM": return "Namibia";
-                case "OMA": return "Oman";
-                case "CAN": return "Canada";
-                case "PNG": return "Papua New Guinea";
-                case "UGA": return "Uganda";
-                default: throw new InvalidOperationException("Unsupported generated nationality: " + code);
-            }
-        }
-
-        private static string FictionalPlayerName(int teamIndex, int playerIndex, string countryCode)
-        {
-            string[] first = { "Aarav", "Vihaan", "Kabir", "Arjun", "Reyansh", "Ishaan", "Dev", "Rudra", "Aditya", "Kiaan" };
-            string[] last = { "Rathore", "Mehta", "Shekhawat", "Bedi", "Kulkarni", "Rana", "Chauhan", "Patel", "Nair", "Deshmukh" };
-            string[] intlFirst = { "Liam", "Noah", "Oliver", "Ethan", "Mason", "Ryan", "Caleb", "Jaden", "Kai", "Daniel" };
-            string[] intlLast = { "Bennett", "Morgan", "Hayes", "Campbell", "Reid", "Williams", "Peters", "Joseph", "Taylor", "Clarke" };
-            int seed = (teamIndex * 11 + playerIndex * 7) % 10;
-            if (countryCode == "IND")
-                return first[seed] + " " + last[(seed + teamIndex + playerIndex) % 10];
-            return intlFirst[seed] + " " + intlLast[(seed + teamIndex + playerIndex) % 10] + " (" + countryCode + ")";
-        }
 
         private static PlayingXISelection BuildPlayingXI(CareerSave career)
         {
