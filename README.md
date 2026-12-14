@@ -31,20 +31,22 @@ iOS export requires macOS, iOS Build Support and Xcode. Open the generated Xcode
 The game does not require a server or make runtime network calls. Career saves are written as JSON under `Application.persistentDataPath`. Large visual/audio source assets are covered by Git LFS through `.gitattributes`.
 
 ## Implemented in this build
-- 10-team offline roster database, including Rajputana Royals (RR) and Assam Guardians (AG).
+- 10-team offline roster database, including Rajputana Royals (RR) and Assam Guardians (AG), with RR at BCR Cricket Stadium, Udaipur and AG in charcoal-grey/forest-green colours.
+- Auction-player nationality, overseas flag, role, age and reserve-price metadata are populated for the curated 2027 player pool; official associate entries are distinguished from guest invites. The Resources and StreamingAssets JSON copies are kept in sync.
 - Squad validation (18–25 players, maximum eight overseas, associate player requirement, 11-player selection with maximum four overseas and Impact Player candidate), trade decisions, local career save/resume, selectable 5/10/20-over formats.
-- Auction room with role-based player sets, dynamic bid increments, AI bidding, unsold rounds and purse/squad-limit checks. One-use RTM retention is supported only when an auction-pool record has a verified `previousTeamId`; the current 2027 auction pool does not yet provide those former-franchise mappings, so RTM is safely unavailable for those records rather than guessing.
-- 14 league fixtures per team, points/NRR, six-team playoff bracket, simulation and season awards.
+- Full auction room with role-based sets, dynamic bid increments, AI bidding, unsold rounds, purse/squad/overseas checks and one-use RTM. The 84-player curated auction pool has 29 previous-franchise mappings based on the official 2027 final auction list; 26 map to franchises in this game's 10-team catalogue. Three records list LSG as their former 2026 team, so they do not offer RTM in this custom league. The two Associate-Nation entries on the official final list are labelled separately from 11 clearly marked guest-invite Associate players. [Official 2027 final auction list](https://www.iplt20.com/cms/files/jot2qw8s50z1/3gFAJ4z1USxcXYhaZVl65L/2a463a9c02a5bb7fd12fa3fbe91cc299/TATA_IPL_2027-_Release_Player_List.pdf?v=2).
+- 14 league fixtures per team, points/NRR, six-team playoff bracket, simulation and qualified season awards. Playoffs remain locked until every league fixture is complete.
 - Reference-led premium black/navy/gold UI: two-column career/quick-match/practice tiles, dark card navigation, broadcast-style scoreboard and commentary panels, context-aware batting/bowling controls, functional line/length sliders.
 - Procedural 3D cricket ground, team-colour low-poly player rigs, swipe/tap batting, defend/loft/run, bowling line/length controls, pace/spin and variations, field layout toggle, camera toggle, ball trail/physics, DRS review prompt, generated SFX and BCR sponsor boards.
-- Season statistics are copied from simulated and live match team instances into the persistent career save; a regression test covers live-match stat persistence.
+- Season statistics are copied from simulated and live match team instances into the persistent career save; regression tests cover live-match stats, impact-player bench stats and save recovery.
+- Career saves use a temporary write and retain the previous valid save as a one-generation recovery file.
 - Quick Match and Practice entry points.
 
 ## Known limits
 This is an early playable Unity prototype, not a finished commercial-grade cricket simulator. Player models and stadiums are procedural low-poly representations; there are no captured real-player likenesses, motion-captured animations, full broadcast camera suite, online multiplayer, or official IPL assets. Fielding is simplified; the live-match gameplay and simulation share the delivery resolver, but the 3D match presentation still needs balancing and device-level testing. Roster ratings are gameplay estimates, and the dataset reflects the stated 2027 pre-auction snapshot rather than auction outcomes. The generated scene assets are created by the setup command and are not checked into source control.
 
 ## Validation
-Run **Window → General → Test Runner → EditMode**. GitHub Actions uses the Unity license secrets. The current CI attempts have been blocked during Unity activation by a license timestamp validation error; that is an environment/licensing issue, so the latest code has not yet received a green Unity test run. Source-level checks (brace balance, bootstrap duplication, and escaped-code-token scan) have been run, but they are not a substitute for a Unity compile or device test. Refresh the Unity Personal license file/credentials and rerun the workflow before treating the build as verified.
+Run **Window → General → Test Runner → EditMode**. GitHub Actions uses the Unity license secrets. Recent CI attempts have stopped during Unity activation with `No ULF license found`, `Token not found in cache` and `TimeStamp validation failed`; they have not reached a confirmed successful test run. The latest validation run is [here](https://github.com/bhupendra272003/bcr-vyron-ipl/actions/runs/49223987417). No current APK has been built or device-tested from this revision. Refresh the Unity Personal license file/credentials in GitHub Actions and rerun validation before treating the project as verified.
 
 ## Legal
 Fan-made game for personal use. IPL names and logos belong to their owners.
