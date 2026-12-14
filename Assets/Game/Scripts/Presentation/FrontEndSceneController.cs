@@ -32,14 +32,14 @@ namespace IPLLegends.Presentation
         public static string GetTitle(GameMode mode)
         {
             return mode == GameMode.FranchiseAuction
-                ? "FRANCHISE OWNER / PLAYER AUCTION"
+                ? "SELECT TEAM & PLAYER AUCTION"
                 : "DIRECT TOURNAMENT";
         }
 
         public static string GetDescription(GameMode mode)
         {
             return mode == GameMode.FranchiseAuction
-                ? "Build your franchise, manage its purse and assemble a squad through player signings."
+                ? "Choose one of the ten existing teams, manage its purse and build the squad in the auction room."
                 : "Skip the auction. Choose a franchise, manage its squad and Playing XI, then play the offline tournament.";
         }
     }
@@ -47,9 +47,9 @@ namespace IPLLegends.Presentation
     /// <summary>Single source for the user-facing BCR GROUP brand identity.</summary>
     public static class FrontEndBrandingIdentity
     {
-        public const string GameTitle = "BHUPENDRA IPL LEGENDS";
+        public const string GameTitle = "BCR's IPL";
         public const string CompanyName = "BCR GROUP";
-        public const string Tagline = "A Cricket Franchise Experience";
+        public const string Tagline = "Designed by BCR Group";
         public const string LogoResourceName = "BCRGroupLogo";
 
         public static Texture2D LoadOfficialLogo()
@@ -84,8 +84,6 @@ namespace IPLLegends.Presentation
         private CareerSave activeCareer;
         private string careerName = "My IPL Career", franchiseName = "My Franchise", shortName = "MYFC";
         private string city = "Udaipur", groundId = "home-ground", groundName = "Home Stadium";
-        private string playerName = "", countryCode = "IND", countryName = "India", playerAge = "24", playerSalary = "5000000";
-        private int playerRoleIndex;
         private Vector2 scroll;
         private int lastTouchScrollFrame = -1;
         private string message = "";
@@ -103,7 +101,6 @@ namespace IPLLegends.Presentation
             Refresh();
             activeCareer = LoadSelectedCareer();
         }
-        private bool showPlayerRegistration;
         private bool showAuctionSetup;
         private bool showDirectTradeWindow;
         private readonly List<FranchiseBranding> auctionOpponents = new List<FranchiseBranding>();
@@ -125,12 +122,6 @@ namespace IPLLegends.Presentation
                 return;
             }
             string page = SceneManager.GetActiveScene().name;
-            if (page == Teams && showPlayerRegistration)
-            {
-                showPlayerRegistration = false;
-                message = "";
-                return;
-            }
             if (page == Teams && showAuctionSetup)
             {
                 showAuctionSetup = false;
@@ -159,19 +150,8 @@ namespace IPLLegends.Presentation
             {
                 scroll = Vector2.zero;
                 lastRenderedPage = page;
-                // Never carry a registration overlay across careers or game modes.
-                if (page != Teams)
-                {
-                    showPlayerRegistration = false;
-                    showAuctionSetup = false;
-                }
+                if (page != Teams) showAuctionSetup = false;
             }
-
-            // Direct Tournament is roster-complete by design. A stale UI flag must
-            // never expose the manual registration form in this mode.
-            CareerSave pageCareer = page == Teams ? SelectedCareer() : null;
-            if (pageCareer != null && pageCareer.gameMode == GameMode.DirectTournament)
-                showPlayerRegistration = false;
 
             // Fixed brand header; only the content region scrolls.
             Rect header = new Rect(frame.x, frame.y, frame.width, 104f);
@@ -192,7 +172,6 @@ namespace IPLLegends.Presentation
             GUILayout.Space(10f);
             if (page == "IPLLegends_MainMenu") MainMenu();
             else if (page == Hub) FranchiseHub();
-            else if (page == Teams && showPlayerRegistration) PlayerRegistrationScreen();
             else if (page == Teams && showDirectTradeWindow) DirectTournamentTradeWindow();
             else if (page == Teams) TeamSelection();
             else if (page == Setup) MatchSetup();
@@ -206,20 +185,9 @@ namespace IPLLegends.Presentation
             {
                 Rect footer = new Rect(frame.x, frame.y + frame.height - 70f, frame.width, 70f);
                 GUI.Box(footer, GUIContent.none, GUI.skin.box);
-                if (showPlayerRegistration)
-                {
-                    float gap = 10f, half = (footer.width - gap - 24f) * 0.5f;
-                    if (GUI.Button(new Rect(footer.x + 10f, footer.y + 10f, half, 50f), "BACK TO SQUAD", FrontEndUiStyles.secondaryButton))
-                    { showPlayerRegistration = false; message = ""; }
-                    if (GUI.Button(new Rect(footer.x + 14f + half, footer.y + 10f, half, 50f), "REGISTER PLAYER", FrontEndUiStyles.primaryButton))
-                        AddPlayer(SelectedCareer());
-                }
-                else
-                {
-                    if (GUI.Button(new Rect(footer.x + 10f, footer.y + 10f, footer.width - 20f, 50f),
-                        "CONTINUE TO MATCH SETUP", FrontEndUiStyles.primaryButton))
-                        ContinueToMatchSetup();
-                }
+                if (GUI.Button(new Rect(footer.x + 10f, footer.y + 10f, footer.width - 20f, 50f),
+                    "CONTINUE TO MATCH SETUP", FrontEndUiStyles.primaryButton))
+                    ContinueToMatchSetup();
             }
         }
 
@@ -295,25 +263,6 @@ namespace IPLLegends.Presentation
             return texture;
         }
 
-        private void PlayerRegistrationScreen()
-        {
-            CareerSave career = SelectedCareer();
-            if (career == null) { GUILayout.Label("Select a valid saved franchise first."); return; }
-            int count = squads.GetSquad(career.careerId).Count;
-            GUILayout.Label("PLAYER REGISTRATION", FrontEndUiStyles.sectionTitle);
-            GUILayout.Label("Add a player to " + career.franchise.branding.franchiseName + ". Your entry is saved locally.");
-            GUILayout.Label("SQUAD CAPACITY  " + count + " / 25", FrontEndUiStyles.pill);
-            playerName = Field("Player name", playerName);
-            countryCode = Field("Country code (e.g. IND)", countryCode);
-            countryName = Field("Country name", countryName);
-            playerAge = Field("Age (16–50)", playerAge);
-            playerSalary = Field("Contract salary (whole currency units)", playerSalary);
-            string[] roles = Enum.GetNames(typeof(PlayerRole));
-            GUILayout.Label("PLAYER ROLE", FrontEndUiStyles.fieldLabel);
-            playerRoleIndex = GUILayout.SelectionGrid(Mathf.Clamp(playerRoleIndex, 0, roles.Length - 1), roles, 2);
-            GUILayout.Label("Use accurate player details from a roster/source you are entitled to use.", FrontEndUiStyles.muted);
-        }
-
         private void ContinueToMatchSetup()
         {
             CareerSave c = SelectedCareer();
@@ -383,7 +332,7 @@ namespace IPLLegends.Presentation
             GUILayout.Space(12);
             GUILayout.Label("CHOOSE YOUR GAME MODE", GUI.skin.box);
             GUILayout.Label("Both modes are designed for offline play.");
-            if (GUILayout.Button("FRANCHISE OWNER / PLAYER AUCTION", GUILayout.Height(58)))
+            if (GUILayout.Button("SELECT TEAM & PLAYER AUCTION", GUILayout.Height(58)))
             {
                 selectedGameMode = GameMode.FranchiseAuction;
                 SceneNavigator.Load(Hub);
@@ -521,7 +470,7 @@ namespace IPLLegends.Presentation
             GUILayout.Label("PLAYING XI SELECTION", GUI.skin.box);
             GUILayout.Label("Choose exactly 11 contracted players. The four-overseas-player limit is checked when saving.");
             if (squad.Count == 0)
-                GUILayout.Label("Register players above before selecting your Playing XI.");
+                GUILayout.Label("No preloaded squad is available for this team yet. Import and review the real roster data before starting a season.");
 
             int selectedCount = 0;
             for (int i = 0; i < squad.Count; i++)
@@ -657,7 +606,7 @@ namespace IPLLegends.Presentation
                 }
             }
             List<PlayerRecord> squad=squads.GetSquad(career.careerId);
-            if(squad.Count==0) GUILayout.Label("No players registered. Add players using verified roster information; entries are stored locally.");
+            if(squad.Count==0) GUILayout.Label("No preloaded players are available. A verified roster must be loaded before the team can play.");
             foreach(PlayerRecord player in squad)
             {
                 GUILayout.BeginHorizontal();
@@ -668,9 +617,7 @@ namespace IPLLegends.Presentation
             GUILayout.Space(12f);
             GUILayout.BeginVertical(GUI.skin.box);
             GUILayout.Label("SQUAD MANAGEMENT", FrontEndUiStyles.sectionTitle);
-            GUILayout.Label("Add, review and release locally saved player contracts.");
-            if (GUILayout.Button("OPEN PLAYER REGISTRATION  +", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
-            { showPlayerRegistration = true; message = ""; }
+            GUILayout.Label("Players are preloaded from the reviewed roster. Use the Trade Window or Auction Room to change your squad.");
             GUILayout.EndVertical();
         }
         private void EnsureDefaultAuctionOpponent()
@@ -746,41 +693,6 @@ namespace IPLLegends.Presentation
             }
         }
 
-        private void AddPlayer(CareerSave career)
-        {
-            if (career == null)
-            {
-                message = "Select a valid saved franchise before registering a player.";
-                return;
-            }
-            int age; long salary;
-            if(!int.TryParse(playerAge,out age) || !long.TryParse(playerSalary,out salary))
-            { message="Enter a valid age and whole-number contract salary."; return; }
-            try
-            {
-                CareerSquadResult result=squads.CreateAndRegisterPlayer(career.careerId,playerName,countryCode,countryName,age,
-                    (PlayerRole)playerRoleIndex,salary,1);
-                if(!result.Success)
-                {
-                    message=string.Join(" ",result.Errors);
-                    Debug.LogWarning("Player registration rejected: " + message, this);
-                    return;
-                }
-                activeCareer=saves.LoadCareer(career.careerId);
-                Refresh();
-                playerName="";
-                playerAge="24";
-                playerSalary="5000000";
-                showPlayerRegistration = false;
-                message="Player registered and saved to this career (" + squads.GetSquad(career.careerId).Count + "/25).";
-                Debug.Log(message, this);
-            }
-            catch (Exception ex)
-            {
-                message="Registration could not be saved: " + ex.Message;
-                Debug.LogException(ex, this);
-            }
-        }
         private void MatchSetup()
         {
             Refresh();
@@ -850,7 +762,7 @@ namespace IPLLegends.Presentation
                         opponentCareerId = candidate.careerId;
                 }
                 if (eligibleOpponents == 0)
-                    GUILayout.Label("No opponent career has a valid saved Playing XI yet. Create another local franchise and register its squad.");
+                    GUILayout.Label("No opponent career has a valid preloaded Playing XI. Complete roster provisioning before starting this match.");
                 if (opponent != null)
                 {
                     GUILayout.Label("OPPONENT: " + opponent.franchise.branding.franchiseName, GUI.skin.box);

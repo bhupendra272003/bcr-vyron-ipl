@@ -62,9 +62,9 @@ namespace IPLLegends.Presentation
             {
                 DrawBackdrop(width, height);
                 DrawLogo(new Rect(width * 0.22f, height * 0.13f, width * 0.56f, height * 0.57f));
-                CenterLabel("BCR STUDIOS PRESENTS", height * 0.76f, 22, new Color(0.95f, 0.78f, 0.36f));
-                CenterLabel("BHUPENDRA IPL LEGENDS", height * 0.82f, 42, Color.white);
-                CenterLabel("A BCR GROUP EXPERIENCE  •  SINCE 2026", height * 0.91f, 15, new Color(0.82f, 0.72f, 0.52f));
+                CenterLabel("BCR GROUP PRESENTS", height * 0.76f, 22, new Color(0.95f, 0.78f, 0.36f));
+                CenterLabel("BCR's IPL", height * 0.82f, 42, Color.white);
+                CenterLabel("Designed by BCR Group  •  SINCE 2026", height * 0.91f, 15, new Color(0.82f, 0.72f, 0.52f));
                 return;
             }
             startupShown = false;
@@ -84,7 +84,7 @@ namespace IPLLegends.Presentation
             GUI.Label(new Rect(142, 26, 220, 24), "BCR GROUP", brand);
             GUIStyle sub = new GUIStyle(brand) { fontSize = 9, fontStyle = FontStyle.Normal };
             sub.normal.textColor = new Color(0.82f, 0.78f, 0.68f);
-            GUI.Label(new Rect(142, 49, 240, 20), "BCR STUDIOS  •  BHUPENDRA IPL LEGENDS", sub);
+            GUI.Label(new Rect(142, 49, 240, 20), "BCR GROUP  •  BCR's IPL", sub);
 
             if (GUI.Button(new Rect(width - 112, 18, 94, 32), creditsVisible ? "CLOSE" : "CREDITS"))
                 creditsVisible = !creditsVisible;
@@ -98,8 +98,8 @@ namespace IPLLegends.Presentation
             GUI.Box(new Rect(width * 0.12f, height * 0.10f, width * 0.76f, height * 0.80f), GUIContent.none);
             DrawLogo(new Rect(width * 0.36f, height * 0.15f, width * 0.28f, height * 0.31f));
             CenterLabel("BCR GROUP  •  SINCE 2026", height * 0.49f, 24, new Color(0.96f, 0.77f, 0.34f));
-            CenterLabel("BCR STUDIOS PRESENTS", height * 0.57f, 17, Color.white);
-            CenterLabel("BHUPENDRA IPL LEGENDS", height * 0.63f, 34, Color.white);
+            CenterLabel("BCR GROUP PRESENTS", height * 0.57f, 17, Color.white);
+            CenterLabel("BCR's IPL", height * 0.63f, 34, Color.white);
             CenterLabel("Created by Bhupendra Singh Deora", height * 0.73f, 18, Color.white);
             CenterLabel("With respect and gratitude to Chandan Singh Deora & Rekha Kunwar", height * 0.79f, 13, new Color(0.85f, 0.80f, 0.69f));
             if (GUI.Button(new Rect(width * 0.42f, height * 0.84f, width * 0.16f, 38), "BACK"))

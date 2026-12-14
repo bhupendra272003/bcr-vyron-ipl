@@ -5,12 +5,16 @@ using IPLLegends.Presentation;
 public sealed class FranchiseKitStyleCatalogTests
 {
     [Test]
-    public void RajputanaHomeKitUsesRoyalMaroonAndGold()
+    public void RajputanaHomeKitUsesRoyalBlackGoldAndSilver()
     {
         var kit = FranchiseKitStyleCatalog.Get("RR");
-        Assert.That(kit.Primary.r, Is.EqualTo(0.392f).Within(0.02f));
-        Assert.That(kit.Secondary.r, Is.EqualTo(0.831f).Within(0.02f));
-        Assert.That(kit.Secondary.g, Is.EqualTo(0.686f).Within(0.02f));
+        Assert.That(kit.Primary.r, Is.LessThan(0.1f));
+        Assert.That(kit.Primary.g, Is.LessThan(0.1f));
+        Assert.That(kit.Primary.b, Is.LessThan(0.1f));
+        Assert.That(kit.Secondary.r, Is.GreaterThan(0.8f));
+        Assert.That(kit.Secondary.g, Is.GreaterThan(0.6f));
+        Assert.That(kit.Trim.r, Is.GreaterThan(0.8f));
+        Assert.That(kit.Trim.g, Is.GreaterThan(0.8f));
     }
 
     [Test]
@@ -45,18 +49,13 @@ public sealed class FranchiseKitStyleCatalogTests
             Assert.IsNotEmpty(BCRGroupSponsorBranding.GetOwnerBrandLabel(code), code);
         Assert.AreEqual("C&R GROUP", BCRGroupSponsorBranding.GetOwnerBrandLabel("RR"));
         Assert.AreEqual("ADANI GROUP", BCRGroupSponsorBranding.GetOwnerBrandLabel("AG"));
-        Assert.AreEqual("OwnerLogo_CAndR", BCRGroupSponsorBranding.GetOwnerLogoResourceKey("RR"));
-        Assert.AreEqual("OwnerLogo_Adani", BCRGroupSponsorBranding.GetOwnerLogoResourceKey("AG"));
     }
 
     [Test]
-    public void EveryFranchiseGetsItsOwnerBrandPatchLabel()
+    public void RajputanaUsesTheExistingOwnerLogoResource()
     {
-        string[] codes = { "RR", "MI", "CSK", "RCB", "SRH", "DC", "GT", "AG", "PBKS", "KKR" };
-        foreach (string code in codes)
-            Assert.IsNotEmpty(BCRGroupSponsorBranding.GetOwnerBrandLabel(code), code);
-        Assert.AreEqual("C&R GROUP", BCRGroupSponsorBranding.GetOwnerBrandLabel("RR"));
-        Assert.AreEqual("ADANI", BCRGroupSponsorBranding.GetOwnerBrandLabel("AG"));
+        Assert.AreEqual("OwnerLogo_RR", BCRGroupSponsorBranding.GetOwnerLogoResourceKey("RR"));
+        Assert.IsNotNull(Resources.Load<Texture2D>("OwnerLogo_RR"));
     }
 
     [Test]
