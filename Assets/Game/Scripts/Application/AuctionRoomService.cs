@@ -82,15 +82,25 @@ namespace IPLLegends.Application
                 throw new ArgumentException("Franchise IDs must be unique.", nameof(teams));
 
             squads = new Dictionary<string, List<PlayerRecord>>(StringComparer.Ordinal);
+            var existingPlayerIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var team in franchises)
             {
                 List<PlayerRecord> squad;
                 squads[team.franchiseId] = existingSquads != null && existingSquads.TryGetValue(team.franchiseId, out squad) && squad != null
                     ? new List<PlayerRecord>(squad) : new List<PlayerRecord>();
                 foreach (var player in squads[team.franchiseId])
-                    if (player != null && player.contract != null && player.contract.IsActive &&
-                        !string.IsNullOrWhiteSpace(player.playerId))
+                {
+                    if (player == null || string.IsNullOrWhiteSpace(player.playerId))
+                        throw new ArgumentException("Every existing squad entry must have a player record and unique player ID.", nameof(existingSquads));
+                    if (!existingPlayerIds.Add(player.playerId.Trim()))
+                        throw new ArgumentException("An existing player cannot appear more than once across auction squads: " + player.playerId, nameof(existingSquads));
+                    if (player.contract != null && player.contract.IsActive)
+                    {
+                        if (!string.Equals(player.contract.franchiseId, team.franchiseId, StringComparison.Ordinal))
+                            throw new ArgumentException("An active existing player contract must match its squad franchise: " + player.displayName, nameof(existingSquads));
                         soldPlayerIds.Add(player.playerId);
+                    }
+                }
             }
         }
 
