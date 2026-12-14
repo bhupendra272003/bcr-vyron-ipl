@@ -49,14 +49,7 @@ namespace IPLLegends.EditorTools
                 return;
             }
 
-            PlayerSettings.companyName = "BCR GROUP";
-            PlayerSettings.productName = "BHUPENDRA IPL LEGENDS";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bcrgroup.ipllegends");
-            PlayerSettings.bundleVersion = "1.0";
-            PlayerSettings.Android.bundleVersionCode = 1;
-            // Match the checked-in manifest activity. Unity 6 defaults new projects to GameActivity,
-            // which would otherwise disable the UnityPlayerActivity entry registered below.
-            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+            AndroidBrandingBuildPreprocessor.ApplyAndroidBranding();
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             EditorUserBuildSettings.buildAppBundle = false;
             Debug.Log("Android identity: " + PlayerSettings.productName + " | " + PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) + " | entry=" + PlayerSettings.Android.applicationEntry);
@@ -79,6 +72,47 @@ namespace IPLLegends.EditorTools
 
             Debug.Log("IPLLegends Android ARM64 APK created: " + absoluteOutput +
                 " (" + report.summary.totalSize + " bytes)");
+        }
+    }
+
+    
+    /// <summary>
+    /// Applies Android identity for every Unity build entry point, including GameCI's
+    /// UnityBuilderAction. This callback is invoked by BuildPipeline.BuildPlayer;
+    /// it does not depend on the custom menu command above being called.
+    /// </summary>
+    public sealed class AndroidBrandingBuildPreprocessor : IPreprocessBuildWithReport
+    {
+        private const string AppIconPath = "Assets/Branding/app_logo.png";
+
+        public int callbackOrder => -1000;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (report.summary.platform != BuildTarget.Android)
+                return;
+
+            ApplyAndroidBranding();
+        }
+
+        public static void ApplyAndroidBranding()
+        {
+            PlayerSettings.companyName = "BCR GROUP";
+            PlayerSettings.productName = "BCR's IPL";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bcrgroup.ipllegends");
+            PlayerSettings.bundleVersion = "1.0";
+            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+
+            AssetDatabase.ImportAsset(AppIconPath, ImportAssetOptions.ForceUpdate);
+            Texture2D appIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (appIcon == null)
+                throw new BuildFailedException("Android app icon is missing or failed to import: " + AppIconPath);
+
+            PlayerSettings.SetIcons(NamedBuildTarget.Android, new[] { appIcon }, IconKind.Application);
+            Debug.Log("Applied Android branding: " + PlayerSettings.productName +
+                " | " + PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) +
+                " | launcher icon=" + AppIconPath);
         }
     }
 }
