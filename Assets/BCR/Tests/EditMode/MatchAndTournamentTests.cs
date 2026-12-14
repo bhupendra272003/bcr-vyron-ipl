@@ -228,7 +228,27 @@ namespace BCR.IPL.Tests
             Assert.IsNotNull(replaced);
             Assert.IsFalse(ImpactPlayerService.TryApplyAtInningsBreak(team, bench, "impact-dom", true, true, out replaced, out reason));
         }
-\n        static TeamData BuildTeam(string id)
+\n
+        [Test]
+        public void ImpactSubstitutionPreservesOnlyWicketkeeper()
+        {
+            var team = BuildTeam("K");
+            team.players[5].role = PlayerRole.WicketKeeper;
+            var bench = new List<PlayerData>
+            {
+                new PlayerData { id = "impact-batter", role = PlayerRole.Batter }
+            };
+            PlayerData replaced;
+            string reason;
+            Assert.IsTrue(ImpactPlayerService.TryApplyAtInningsBreak(
+                team, bench, "impact-batter", true, false, out replaced, out reason));
+            Assert.IsNotNull(replaced);
+            Assert.AreNotEqual(PlayerRole.WicketKeeper, replaced.role);
+            Assert.AreEqual(11, team.players.Count);
+            Assert.AreEqual(1, team.players.Count(p => p.role == PlayerRole.WicketKeeper));
+        }
+
+        static TeamData BuildTeam(string id)
         {
             var team = new TeamData { id = id, name = id };
             for (int i = 0; i < 11; i++)
