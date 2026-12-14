@@ -32,11 +32,11 @@ namespace BCR.IPL.Core
         public Dictionary<string,int> bowlerBalls = new Dictionary<string,int>();
         public bool Complete(int max) => legalBalls >= max || wickets >= 10;
 
-        public void AdvanceBatters(int totalRuns, bool wicket, bool endOfOver, int battingCount)
+        public void AdvanceBatters(int completedBatterRuns, bool wicket, bool endOfOver, int battingCount)
         {
             if (wicket)
                 strikerIndex = nextBatterIndex < battingCount ? nextBatterIndex++ : -1;
-            else if ((totalRuns & 1) == 1)
+            else if ((completedBatterRuns & 1) == 1)
                 SwapStrike();
 
             if (endOfOver && strikerIndex >= 0)
@@ -115,7 +115,7 @@ namespace BCR.IPL.Core
 
             if (batter != null)
             {
-                if (!outcome.wide) batter.seasonStats.ballsFaced++;
+                if (outcome.Legal) batter.seasonStats.ballsFaced++;
                 batter.seasonStats.runs += outcome.batterRuns;
                 if (outcome.Four) batter.seasonStats.fours++;
                 if (outcome.Six) batter.seasonStats.sixes++;
@@ -213,7 +213,7 @@ namespace BCR.IPL.Core
                     }
 
                     bool endOfOver = outcome.Legal && state.legalBalls % 6 == 0;
-                    state.AdvanceBatters(outcome.TotalRuns, outcome.wicket,
+                    state.AdvanceBatters(outcome.batterRuns, outcome.wicket,
                         endOfOver, batting.players.Count);
                 }
 

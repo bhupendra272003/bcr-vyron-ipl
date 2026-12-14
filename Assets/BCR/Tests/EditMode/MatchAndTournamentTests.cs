@@ -126,6 +126,41 @@ namespace BCR.IPL.Tests
             Assert.IsTrue(MatchRules.ChaseComplete(151, 150));
         }
 
+
+        [Test]
+        public void WidesAndNoBallsDoNotCountAsBallsFaced()
+        {
+            var wideBatter = new PlayerData { id = "WB", ratings = new PlayerRatings() };
+            var wideBowler = new PlayerData { id = "WW", ratings = new PlayerRatings() };
+            var wide = MatchEngine.ResolveDelivery(
+                wideBatter, wideBowler,
+                new DeliveryIntent { line = 0f, timing = .5f, power = .5f },
+                Difficulty.Medium, new Random(1));
+            Assert.IsTrue(wide.wide);
+            Assert.AreEqual(0, wideBatter.seasonStats.ballsFaced);
+            Assert.AreEqual(0, wideBowler.seasonStats.ballsBowled);
+
+            var noBallBatter = new PlayerData { id = "NB", ratings = new PlayerRatings() };
+            var noBallBowler = new PlayerData { id = "NW", ratings = new PlayerRatings() };
+            var noBall = MatchEngine.ResolveDelivery(
+                noBallBatter, noBallBowler,
+                new DeliveryIntent { line = .5f, timing = .5f, power = .5f, variation = "NoBall" },
+                Difficulty.Medium, new Random(1));
+            Assert.IsTrue(noBall.noBall);
+            Assert.AreEqual(0, noBallBatter.seasonStats.ballsFaced);
+            Assert.AreEqual(0, noBallBowler.seasonStats.ballsBowled);
+        }
+
+        [Test]
+        public void IllegalDeliveryExtraDoesNotChangeEndsWithoutCompletedBatRuns()
+        {
+            var innings = new InningsState();
+            innings.AdvanceBatters(0, false, false, 11);
+            Assert.AreEqual(0, innings.strikerIndex);
+            Assert.AreEqual(1, innings.nonStrikerIndex);
+            Assert.AreEqual(0, innings.legalBalls);
+        }
+
         static TeamData BuildTeam(string id)
         {
             var team = new TeamData { id = id, name = id };
