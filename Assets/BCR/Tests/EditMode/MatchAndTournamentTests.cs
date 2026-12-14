@@ -5,6 +5,9 @@ using BCR.IPL.Data;
 using BCR.IPL.Core;
 using BCR.IPL.AI;
 using BCR.IPL.Match3D;
+using BCR.IPL.SaveSystem;
+using System.IO;
+using UnityEngine;
 
 namespace BCR.IPL.Tests
 {
@@ -349,6 +352,64 @@ namespace BCR.IPL.Tests
 
             career.Save.settings.rtmEnabled = false;
             Assert.IsFalse(career.CanUseRTM("RR", "released-rr-player", 30));
+        }
+
+
+        [Test]
+        public void CareerSaveRecoversFromCorruptPrimaryUsingBackup()
+        {
+            var primary = Path.Combine(Application.persistentDataPath, "bcr_ipl_career.json");
+            var backup = primary + ".bak";
+            var temp = primary + ".tmp";
+            byte[] oldPrimary = File.Exists(primary) ? File.ReadAllBytes(primary) : null;
+            byte[] oldBackup = File.Exists(backup) ? File.ReadAllBytes(backup) : null;
+            byte[] oldTemp = File.Exists(temp) ? File.ReadAllBytes(temp) : null;
+
+            try
+            {
+                CareerSaveService.Delete();
+                var expected = new CareerSave
+                {
+                    userTeamId = "RR",
+                    phase = "League",
+                    settings = new SeasonSettings { format = TournamentFormat.TenOver }
+                };
+                expected.results.Add(new MatchResult
+                {
+                    matchId = "save-test-match",
+                    winnerTeamId = "RR",
+                    homeRuns = 145,
+                    awayRuns = 139
+                });
+                CareerSaveService.Save(expected);
+
+                File.Copy(primary, backup, true);
+                File.WriteAllText(primary, "{corrupt json");
+                var recovered = CareerSaveService.Load();
+
+                Assert.IsNotNull(recovered);
+                Assert.AreEqual("RR", recovered.userTeamId);
+                Assert.AreEqual("League", recovered.phase);
+                Assert.AreEqual(TournamentFormat.TenOver, recovered.settings.format);
+                Assert.AreEqual("save-test-match", recovered.results[0].matchId);
+                Assert.IsTrue(File.Exists(primary));
+            }
+            finally
+            {
+                RestoreTestFile(primary, oldPrimary);
+                RestoreTestFile(backup, oldBackup);
+                RestoreTestFile(temp, oldTemp);
+            }
+        }
+
+        static void RestoreTestFile(string path, byte[] original)
+        {
+            if (original == null)
+            {
+                if (File.Exists(path)) File.Delete(path);
+                return;
+            }
+            File.WriteAllBytes(path, original);
         }
 
         static TeamData BuildTeam(string id)
