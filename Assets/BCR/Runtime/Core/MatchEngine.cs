@@ -115,7 +115,7 @@ namespace BCR.IPL.Core
 
             if (batter != null)
             {
-                if (outcome.Legal) batter.seasonStats.ballsFaced++;
+                if (!outcome.wide) batter.seasonStats.ballsFaced++;
                 batter.seasonStats.runs += outcome.batterRuns;
                 if (outcome.Four) batter.seasonStats.fours++;
                 if (outcome.Six) batter.seasonStats.sixes++;

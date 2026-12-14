@@ -147,7 +147,7 @@ namespace BCR.IPL.Tests
                 new DeliveryIntent { line = .5f, timing = .5f, power = .5f, variation = "NoBall" },
                 Difficulty.Medium, new Random(1));
             Assert.IsTrue(noBall.noBall);
-            Assert.AreEqual(0, noBallBatter.seasonStats.ballsFaced);
+            Assert.AreEqual(1, noBallBatter.seasonStats.ballsFaced);
             Assert.AreEqual(0, noBallBowler.seasonStats.ballsBowled);
         }
 
