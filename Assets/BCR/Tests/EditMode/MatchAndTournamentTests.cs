@@ -304,5 +304,109 @@ namespace BCR.IPL.Tests
                 team.players.Add(new PlayerData { id = id + i, fullName = id + " Player " + i, role = i < 5 ? PlayerRole.Bowler : PlayerRole.Batter });
             return team;
         }
+        [Test]
+        public void AwardsUseQualifiedCandidatesAndStoreTheWinnersOwnValue()
+        {
+            var unqualified = new PlayerData
+            {
+                id = "unqualified",
+                fullName = "Unqualified",
+                age = 22,
+                seasonStats = new PlayerSeasonStats { matches = 1, runs = 100, ballsFaced = 1 }
+            };
+            var battingLeader = new PlayerData
+            {
+                id = "runs",
+                fullName = "Runs Leader",
+                age = 27,
+                seasonStats = new PlayerSeasonStats
+                {
+                    matches = 1, runs = 120, ballsFaced = 80,
+                    fours = 8, sixes = 4, ballsBowled = 24,
+                    runsConceded = 36, wickets = 2
+                }
+            };
+            var strikeRateLeader = new PlayerData
+            {
+                id = "sr",
+                fullName = "Strike Rate Leader",
+                age = 23,
+                seasonStats = new PlayerSeasonStats
+                {
+                    matches = 1, runs = 90, ballsFaced = 30,
+                    fours = 6, sixes = 3
+                }
+            };
+            var economyLeader = new PlayerData
+            {
+                id = "economy",
+                fullName = "Economy Leader",
+                age = 29,
+                seasonStats = new PlayerSeasonStats
+                {
+                    matches = 1, runs = 20, ballsFaced = 15,
+                    ballsBowled = 24, runsConceded = 12, wickets = 3
+                }
+            };
+
+            var awards = AwardsService.Calculate(new[]
+            {
+                unqualified, battingLeader, strikeRateLeader, economyLeader
+            });
+
+            var orange = awards.Find(x => x.awardName == "Orange Cap");
+            var purple = awards.Find(x => x.awardName == "Purple Cap");
+            var bestRate = awards.Find(x => x.awardName == "Best Strike Rate");
+            var bestEconomy = awards.Find(x => x.awardName == "Best Economy");
+            Assert.AreEqual("runs", orange.playerId);
+            Assert.AreEqual(120f, orange.value);
+            Assert.AreEqual("economy", purple.playerId);
+            Assert.AreEqual(3f, purple.value);
+            Assert.AreEqual("sr", bestRate.playerId);
+            Assert.AreEqual(strikeRateLeader.seasonStats.StrikeRate, bestRate.value, .001f);
+            Assert.AreEqual("economy", bestEconomy.playerId);
+            Assert.AreEqual(economyLeader.seasonStats.Economy, bestEconomy.value, .001f);
+            Assert.AreNotEqual("unqualified", bestRate.playerId);
+        }
+
+        [Test]
+        public void PlayoffsCannotStartUntilEveryLeagueFixtureIsComplete()
+        {
+            var db = new TeamDatabase();
+            for (int t = 0; t < 10; t++)
+            {
+                var team = new TeamData { id = "T" + t, name = "Team " + t };
+                for (int i = 0; i < 18; i++)
+                {
+                    team.players.Add(new PlayerData
+                    {
+                        id = "T" + t + "P" + i,
+                        fullName = "Player " + t + " " + i,
+                        age = 24,
+                        role = i == 0 ? PlayerRole.WicketKeeper :
+                               i < 6 ? PlayerRole.Bowler : PlayerRole.Batter,
+                        isAssociate = i == 17
+                    });
+                }
+                db.teams.Add(team);
+            }
+            var career = new CareerService(db);
+            career.Start(CareerMode.TradeWindow, "T0", TournamentFormat.FiveOver);
+            career.Save.fixtures = TournamentService.BuildSeasonFixtures(db.teams);
+            career.Save.phase = "League";
+
+            Assert.IsFalse(career.LeagueComplete);
+            Assert.IsNull(career.SimulatePlayoffs());
+
+            foreach (var fixture in career.Save.fixtures)
+                fixture.completed = true;
+
+            Assert.IsTrue(career.LeagueComplete);
+            var outcome = career.SimulatePlayoffs();
+            Assert.IsNotNull(outcome);
+            Assert.AreEqual(5, outcome.results.Count);
+            Assert.AreEqual("Awards", career.Save.phase);
+        }
+
     }
 }
