@@ -1,7 +1,6 @@
 using System.IO;
 using NUnit.Framework;
 using UnityEditor;
-using UnityEngine.SceneManagement;
 using IPLLegends.Presentation;
 
 namespace IPLLegends.Tests
