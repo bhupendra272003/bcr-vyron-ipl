@@ -13,6 +13,7 @@ on:
       - feature/m141-roster-import-edge-tests
       - feature/m142-associate-eligibility-regression
       - feature/m143-auction-existing-squad-integrity
+      - feature/m144-no-fabricated-direct-rosters
 
 permissions:
   contents: read
