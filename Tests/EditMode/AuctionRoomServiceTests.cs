@@ -236,6 +236,69 @@ namespace IPLLegends.Tests
             Assert.AreEqual(7500000L, room.GetNextMinimumBidForLot(first.lotId));
         }
 
+        [Test]
+        public void ExistingSquadsRejectDuplicatePlayerIdsAcrossFranchises()
+        {
+            PlayerRecord shared = PlayerRecord.Create("Shared player", "IND", "India", 24, PlayerRole.Batter);
+            var squads = new Dictionary<string, List<PlayerRecord>>
+            {
+                { "A", new List<PlayerRecord> { shared } },
+                { "B", new List<PlayerRecord> { PlayerRecord.Create("Other", "IND", "India", 25, PlayerRole.Bowler), shared } }
+            };
+
+            Assert.Throws<System.ArgumentException>(() =>
+                new AuctionRoomService(new[] { Team("A", 1000000L), Team("B", 1000000L) }, squads));
+        }
+
+        [Test]
+        public void ExistingSquadsRejectDuplicateIdsWithinOneFranchise()
+        {
+            PlayerRecord first = PlayerRecord.Create("First record", "IND", "India", 24, PlayerRole.Batter);
+            PlayerRecord duplicate = PlayerRecord.Create("Second record", "IND", "India", 25, PlayerRole.Bowler);
+            duplicate.playerId = first.playerId;
+            var squads = new Dictionary<string, List<PlayerRecord>>
+            {
+                { "A", new List<PlayerRecord> { first, duplicate } }
+            };
+
+            Assert.Throws<System.ArgumentException>(() =>
+                new AuctionRoomService(new[] { Team("A", 1000000L), Team("B", 1000000L) }, squads));
+        }
+
+        [Test]
+        public void ExistingSquadsRejectActiveContractOwnedByAnotherFranchise()
+        {
+            PlayerRecord player = PlayerRecord.Create("Wrong franchise player", "IND", "India", 24, PlayerRole.Batter);
+            player.contract = IPLLegends.Players.PlayerContract.Create("B", 1000L, 1);
+            var squads = new Dictionary<string, List<PlayerRecord>>
+            {
+                { "A", new List<PlayerRecord> { player } }
+            };
+
+            Assert.Throws<System.ArgumentException>(() =>
+                new AuctionRoomService(new[] { Team("A", 1000000L), Team("B", 1000000L) }, squads));
+        }
+
+        [Test]
+        public void ExistingSquadsRejectNullOrMissingPlayerIdentity()
+        {
+            var nullEntry = new Dictionary<string, List<PlayerRecord>>
+            {
+                { "A", new List<PlayerRecord> { null } }
+            };
+            var missingId = PlayerRecord.Create("No identity", "IND", "India", 24, PlayerRole.Batter);
+            missingId.playerId = "";
+            var emptyId = new Dictionary<string, List<PlayerRecord>>
+            {
+                { "A", new List<PlayerRecord> { missingId } }
+            };
+
+            Assert.Throws<System.ArgumentException>(() =>
+                new AuctionRoomService(new[] { Team("A", 1000000L), Team("B", 1000000L) }, nullEntry));
+            Assert.Throws<System.ArgumentException>(() =>
+                new AuctionRoomService(new[] { Team("A", 1000000L), Team("B", 1000000L) }, emptyId));
+        }
+
         private static AuctionRoomService Room()
         {
             FranchiseRecord a = Team("A", 10000000L);
