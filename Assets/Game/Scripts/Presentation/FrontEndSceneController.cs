@@ -410,11 +410,14 @@ namespace IPLLegends.Presentation
             }
             else
             {
-                GUILayout.Label("Create a locally saved franchise", GUI.skin.box);
-                careerName=Field("Career name",careerName); franchiseName=Field("Franchise name",franchiseName);
-                shortName=Field("Short name (max 5)",shortName); city=Field("City",city);
-                groundId=Field("Home ground ID",groundId); groundName=Field("Home ground name",groundName);
-                if (GUILayout.Button("CREATE & SAVE FRANCHISE",GUILayout.Height(48))) CreateCareer();
+                GUILayout.Label("SELECT YOUR FRANCHISE — 10 FIXED TEAMS", GUI.skin.box);
+                GUILayout.Label("Choose one existing BCR franchise. Custom franchise creation is disabled in Player Auction mode.");
+                foreach (FranchiseBranding team in FixedFranchiseCatalog.GetAll())
+                {
+                    string label = team.franchiseName + "  •  " + team.city + "  •  " + team.homeGroundName;
+                    if (GUILayout.Button(label, GUILayout.Height(48)))
+                        SelectOrCreateFixedAuctionCareer(team);
+                }
             }
             GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box);
             if (careers.Count==0) GUILayout.Label("No saved careers yet.");
@@ -637,34 +640,16 @@ namespace IPLLegends.Presentation
                 if (showAuctionSetup)
                 {
                     GUILayout.BeginVertical(GUI.skin.box);
-                    GUILayout.Label("NEW OFFLINE AUCTION — UP TO 10 FRANCHISES", FrontEndUiStyles.sectionTitle);
-                    GUILayout.Label("Add custom AI opponents. These are game-created teams, not real IPL franchises.");
-                    EnsureDefaultAuctionOpponent();
-                    for (int i = 0; i < auctionOpponents.Count; i++)
-                    {
-                        FranchiseBranding opponent = auctionOpponents[i];
-                        GUILayout.BeginVertical(GUI.skin.box);
-                        GUILayout.Label("AI OPPONENT " + (i + 1), FrontEndUiStyles.sectionTitle);
-                        opponent.franchiseName = Field("Franchise name", opponent.franchiseName);
-                        opponent.shortName = Field("Short name (max 5)", opponent.shortName);
-                        opponent.city = Field("City", opponent.city);
-                        opponent.homeGroundId = Field("Ground ID", opponent.homeGroundId);
-                        opponent.homeGroundName = Field("Ground name", opponent.homeGroundName);
-                        opponent.homeGroundCity = opponent.city;
-                        if (auctionOpponents.Count > 1 &&
-                            GUILayout.Button("REMOVE THIS OPPONENT", FrontEndUiStyles.secondaryButton, GUILayout.Height(34f)))
-                        {
-                            auctionOpponents.RemoveAt(i);
-                            GUILayout.EndVertical();
-                            break;
-                        }
-                        GUILayout.EndVertical();
-                    }
-                    if (auctionOpponents.Count < AuctionRoomSetupService.MaximumFranchises - 1 &&
-                        GUILayout.Button("ADD AI OPPONENT +", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
-                        auctionOpponents.Add(CreateDefaultAuctionOpponent(auctionOpponents.Count + 1));
-                    GUILayout.Label("Total auction franchises: " + (auctionOpponents.Count + 1) + "/10");
-                    if (GUILayout.Button("CREATE AUCTION & OPEN ROOM", FrontEndUiStyles.primaryButton, GUILayout.Height(48f)))
+                    GUILayout.Label("BCR FIXED-FRANCHISE AUCTION", FrontEndUiStyles.sectionTitle);
+                    IList<FranchiseBranding> fixedOpponents =
+                        FixedFranchiseCatalog.CreateAiOpponents(career.franchise.branding.shortName);
+                    GUILayout.Label("Your team: " + career.franchise.branding.franchiseName);
+                    GUILayout.Label("AI opponents: " + fixedOpponents.Count + "  •  Total franchises: " +
+                        (fixedOpponents.Count + 1) + "/10");
+                    foreach (FranchiseBranding opponent in fixedOpponents)
+                        GUILayout.Label(opponent.shortName + "  •  " + opponent.franchiseName + " — " + opponent.city);
+                    GUILayout.Label("No franchise creation or custom opponent setup. All ten teams come from the fixed BCR catalog.");
+                    if (GUILayout.Button("START AUCTION WITH 10 FIXED FRANCHISES", FrontEndUiStyles.primaryButton, GUILayout.Height(50f)))
                         StartNewAuction(career);
                     if (GUILayout.Button("CANCEL", FrontEndUiStyles.secondaryButton, GUILayout.Height(40f)))
                         showAuctionSetup = false;
@@ -716,7 +701,10 @@ namespace IPLLegends.Presentation
                 if (latest == null || latest.franchise == null)
                     throw new InvalidOperationException("The selected franchise career could not be loaded.");
 
-                AuctionRoomService room = AuctionRoomSetupService.CreateRoom(latest, auctionOpponents);
+                IList<FranchiseBranding> fixedOpponents =
+                    FixedFranchiseCatalog.CreateAiOpponents(latest.franchise.branding.shortName);
+                AuctionRoomService room = AuctionRoomSetupService.CreateRoom(
+                    latest, new List<FranchiseBranding>(fixedOpponents));
                 var autosave = new AuctionCareerAutosaveBridge(saves, latest, room);
                 auctionPanel.Initialize(room, autosave, latest.franchise.franchiseId);
                 if (!autosave.TrySaveNow())
@@ -725,7 +713,7 @@ namespace IPLLegends.Presentation
                 activeCareer = saves.LoadCareer(latest.careerId);
                 showAuctionSetup = false;
                 auctionPanel.Show();
-                message = "New auction created with one custom AI opponent. Add verified player lots to begin bidding.";
+                message = "Auction opened with your selected franchise and nine fixed AI opponents. Add verified player lots to begin bidding.";
             }
             catch (Exception ex)
             {
@@ -1078,6 +1066,47 @@ namespace IPLLegends.Presentation
             catch (Exception ex)
             {
                 message = "Could not create Direct Tournament: " + ex.Message;
+            }
+        }
+
+        private void SelectOrCreateFixedAuctionCareer(FranchiseBranding branding)
+        {
+            if (branding == null) return;
+            try
+            {
+                foreach (CareerSave existing in careers)
+                {
+                    if (existing == null || existing.gameMode != GameMode.FranchiseAuction ||
+                        existing.franchise == null || existing.franchise.branding == null ||
+                        !string.Equals(existing.franchise.branding.shortName, branding.shortName, StringComparison.Ordinal) ||
+                        !string.Equals(existing.franchise.branding.franchiseName, branding.franchiseName, StringComparison.Ordinal))
+                        continue;
+
+                    selectedCareerId = existing.careerId;
+                    selectedGameMode = GameMode.FranchiseAuction;
+                    activeCareer = saves.LoadCareer(existing.careerId);
+                    showAuctionSetup = false;
+                    SceneNavigator.Load(Teams);
+                    message = "Selected " + branding.franchiseName + ". Your saved auction career is ready.";
+                    return;
+                }
+
+                FranchiseRecord franchise = FranchiseService.CreateFranchise(
+                    branding, 1000000000L, 800000000L, 100000000L, FranchiseAcquisitionType.Created);
+                CareerSave career = saves.CreateCareer(
+                    "BCR Player Auction - " + branding.franchiseName,
+                    GameMode.FranchiseAuction, "BCR-AUCTION-2026", franchise);
+                selectedCareerId = career.careerId;
+                selectedGameMode = GameMode.FranchiseAuction;
+                activeCareer = career;
+                Refresh();
+                SceneNavigator.Load(Teams);
+                message = "Selected " + branding.franchiseName + ". Nine fixed AI franchises are ready for the auction.";
+            }
+            catch (Exception ex)
+            {
+                message = "Could not select franchise: " + ex.Message;
+                Debug.LogException(ex, this);
             }
         }
 
