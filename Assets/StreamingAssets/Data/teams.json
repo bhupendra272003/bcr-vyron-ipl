@@ -4767,7 +4767,8 @@
         "fitness": 70
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": false
     },
     {
       "id": "amshi-de-silva-FREE",
@@ -4792,7 +4793,8 @@
         "fitness": 72
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": false
     },
     {
       "id": "bevon-jacobs-FREE",
@@ -6621,7 +6623,8 @@
         "fitness": 86
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "saurabh-netravalkar-FREE",
@@ -6646,7 +6649,8 @@
         "fitness": 88
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "aaron-jones-FREE",
@@ -6671,7 +6675,8 @@
         "fitness": 90
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "muhammad-waseem-FREE",
@@ -6696,7 +6701,8 @@
         "fitness": 92
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "vriitya-aravind-FREE",
@@ -6721,7 +6727,8 @@
         "fitness": 94
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "dipendra-singh-airee-FREE",
@@ -6746,7 +6753,8 @@
         "fitness": 70
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "kushal-bhurtel-FREE",
@@ -6771,7 +6779,8 @@
         "fitness": 72
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "bas-de-leede-FREE",
@@ -6796,7 +6805,8 @@
         "fitness": 74
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "scott-edwards-FREE",
@@ -6821,7 +6831,8 @@
         "fitness": 76
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "george-munsey-FREE",
@@ -6846,7 +6857,8 @@
         "fitness": 78
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     },
     {
       "id": "brandon-mcmullen-FREE",
@@ -6871,7 +6883,8 @@
         "fitness": 80
       },
       "currentTeamId": "FREE",
-      "seasonStats": {}
+      "seasonStats": {},
+      "isGuestInvite": true
     }
   ]
 }
