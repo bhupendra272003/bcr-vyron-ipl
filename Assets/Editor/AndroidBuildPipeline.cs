@@ -50,9 +50,16 @@ namespace IPLLegends.EditorTools
             }
 
             PlayerSettings.companyName = "BCR GROUP";
-            PlayerSettings.productName = "BHUPENDRA IPL LEGENDS";
+            PlayerSettings.productName = "BCR's IPL";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bcrgroup.ipllegends");
             PlayerSettings.bundleVersion = "1.0";
+
+            // Apply the checked-in square BCR app artwork to Android launcher icons.
+            const string appIconPath = "Assets/Branding/app_logo.png";
+            Texture2D appIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(appIconPath);
+            if (appIcon == null)
+                throw new BuildFailedException("Android app icon is missing or failed to import: " + appIconPath);
+            PlayerSettings.SetIcons(NamedBuildTarget.Android, new[] { appIcon }, IconKind.Application);
             PlayerSettings.Android.bundleVersionCode = 1;
             // Match the checked-in manifest activity. Unity 6 defaults new projects to GameActivity,
             // which would otherwise disable the UnityPlayerActivity entry registered below.
