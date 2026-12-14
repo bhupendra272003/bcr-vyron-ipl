@@ -128,7 +128,7 @@ namespace BCR.IPL.Tests
 
 
         [Test]
-        public void WidesAndNoBallsDoNotCountAsBallsFaced()
+        public void WideDoesNotCountButNoBallCountsAsBallsFaced()
         {
             var wideBatter = new PlayerData { id = "WB", ratings = new PlayerRatings() };
             var wideBowler = new PlayerData { id = "WW", ratings = new PlayerRatings() };
