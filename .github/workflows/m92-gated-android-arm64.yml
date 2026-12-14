@@ -12,6 +12,7 @@ on:
       - feature/m140-roster-provenance-intake
       - feature/m141-roster-import-edge-tests
       - feature/m142-associate-eligibility-regression
+      - feature/m143-auction-existing-squad-integrity
 
 permissions:
   contents: read
