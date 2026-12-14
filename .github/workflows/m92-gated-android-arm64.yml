@@ -17,6 +17,7 @@ on:
       - feature/m145-explicit-roster-review-gate
       - feature/m146-squad-registration-boundary-tests
       - feature/m147-android-launcher-branding
+      - feature/m148-preloaded-squad-entry-and-rr-branding
 
 permissions:
   contents: read
