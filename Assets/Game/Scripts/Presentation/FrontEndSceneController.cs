@@ -47,7 +47,7 @@ namespace IPLLegends.Presentation
     /// <summary>Single source for the user-facing BCR GROUP brand identity.</summary>
     public static class FrontEndBrandingIdentity
     {
-        public const string GameTitle = "BHUPENDRA IPL LEGENDS";
+        public const string GameTitle = "BCR'S IPL";
         public const string CompanyName = "BCR GROUP";
         public const string Tagline = "A Cricket Franchise Experience";
         public const string LogoResourceName = "BCRGroupLogo";
@@ -335,9 +335,12 @@ namespace IPLLegends.Presentation
         }
         private void MainMenu()
         {
-            GUILayout.Label("YOUR FRANCHISE. YOUR LEGACY.");
-            GUILayout.Label("Create a club, manage a local career and enter the stadium. No network connection required.");
-            if (GUILayout.Button("CONTINUE CAREER", GUILayout.Height(52)))
+            GUILayout.Space(8f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label("WELCOME TO BCR'S IPL", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Build your squad. Lead your team. Win the championship.", FrontEndUiStyles.muted);
+            GUILayout.Space(8f);
+            if (GUILayout.Button("▶  CONTINUE CAREER", FrontEndUiStyles.primaryButton, GUILayout.Height(58f)))
             {
                 Refresh();
                 if (careers.Count > 0)
@@ -348,17 +351,24 @@ namespace IPLLegends.Presentation
                 }
                 else
                 {
-                    message = "No saved career found. Choose a game mode to start.";
+                    message = "No saved career yet. Start a new game below.";
                     showModeSelection = true;
                 }
             }
-            if (GUILayout.Button(showModeSelection ? "HIDE GAME MODES" : "NEW GAME", GUILayout.Height(52)))
+            if (GUILayout.Button(showModeSelection ? "CLOSE GAME MODES" : "＋  NEW GAME", FrontEndUiStyles.secondaryButton, GUILayout.Height(52f)))
                 showModeSelection = !showModeSelection;
+            GUILayout.EndVertical();
+
             if (showModeSelection) ModeSelection();
-            GUILayout.Space(14);
-            if (GUILayout.Button(showGraphicsSettings ? "HIDE GRAPHICS SETTINGS" : "GRAPHICS SETTINGS", GUILayout.Height(46)))
+
+            GUILayout.Space(12f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label("DEVICE & PERFORMANCE", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Choose the visual preset that suits your phone.", FrontEndUiStyles.muted);
+            if (GUILayout.Button(showGraphicsSettings ? "HIDE GRAPHICS SETTINGS" : "GRAPHICS SETTINGS", FrontEndUiStyles.secondaryButton, GUILayout.Height(46f)))
                 showGraphicsSettings = !showGraphicsSettings;
             if (showGraphicsSettings) RenderGraphicsSettings();
+            GUILayout.EndVertical();
         }
 
         private void RenderGraphicsSettings()
@@ -380,52 +390,82 @@ namespace IPLLegends.Presentation
         }
         private void ModeSelection()
         {
-            GUILayout.Space(12);
-            GUILayout.Label("CHOOSE YOUR GAME MODE", GUI.skin.box);
-            GUILayout.Label("Both modes are designed for offline play.");
-            if (GUILayout.Button("FRANCHISE OWNER / PLAYER AUCTION", GUILayout.Height(58)))
-            {
-                selectedGameMode = GameMode.FranchiseAuction;
-                SceneNavigator.Load(Hub);
-            }
-            GUILayout.Label(FrontEndGameModePolicy.GetDescription(GameMode.FranchiseAuction));
-            GUILayout.Space(8);
-            if (GUILayout.Button("DIRECT TOURNAMENT — NO AUCTION", GUILayout.Height(58)))
+            GUILayout.Space(10f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label("CHOOSE YOUR CAREER", FrontEndUiStyles.sectionTitle);
+            GUILayout.Label("Two ways to take your team to the title.", FrontEndUiStyles.muted);
+            GUILayout.Space(8f);
+            if (GUILayout.Button("DIRECT TOURNAMENT", FrontEndUiStyles.primaryButton, GUILayout.Height(60f)))
             {
                 selectedGameMode = GameMode.DirectTournament;
                 SceneNavigator.Load(Hub);
             }
-            GUILayout.Label(FrontEndGameModePolicy.GetDescription(GameMode.DirectTournament));
+            GUILayout.Label("Pick one of the 10 fixed teams. No player auction.", FrontEndUiStyles.muted);
+            GUILayout.Space(8f);
+            if (GUILayout.Button("PLAYER AUCTION", FrontEndUiStyles.secondaryButton, GUILayout.Height(60f)))
+            {
+                selectedGameMode = GameMode.FranchiseAuction;
+                SceneNavigator.Load(Hub);
+            }
+            GUILayout.Label("Pick one of the same 10 teams and build its squad through AI bidding.", FrontEndUiStyles.muted);
+            GUILayout.EndVertical();
         }
 
         private void FranchiseHub()
         {
-            GUILayout.Label(FrontEndGameModePolicy.GetTitle(selectedGameMode), GUI.skin.box);
-            GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode));
+            GUILayout.Space(6f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label(FrontEndGameModePolicy.GetTitle(selectedGameMode), FrontEndUiStyles.sectionTitle);
+            GUILayout.Label(FrontEndGameModePolicy.GetDescription(selectedGameMode), FrontEndUiStyles.muted);
+            GUILayout.EndVertical();
+
             if (selectedGameMode == GameMode.DirectTournament)
             {
-                GUILayout.Label("10 franchises • 18–25 players per squad • maximum 8 overseas • at least 1 Associate player • user-managed Playing XI", GUI.skin.box);
-                if (GUILayout.Button("CREATE DIRECT TOURNAMENT", GUILayout.Height(54)))
+                GUILayout.Space(8f);
+                GUILayout.BeginVertical(GUI.skin.box);
+                GUILayout.Label("DIRECT TOURNAMENT", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label("10 fixed franchises  •  18–25 player squads  •  max 8 overseas  •  at least 1 Associate player", FrontEndUiStyles.muted);
+                GUILayout.Space(8f);
+                if (GUILayout.Button("START NEW TOURNAMENT", FrontEndUiStyles.primaryButton, GUILayout.Height(56f)))
                     CreateDirectTournament();
+                GUILayout.EndVertical();
             }
             else
             {
-                GUILayout.Label("SELECT YOUR FRANCHISE — 10 FIXED TEAMS", GUI.skin.box);
-                GUILayout.Label("Choose one existing BCR franchise. Custom franchise creation is disabled in Player Auction mode.");
+                GUILayout.Space(8f);
+                GUILayout.BeginVertical(GUI.skin.box);
+                GUILayout.Label("SELECT YOUR TEAM", FrontEndUiStyles.sectionTitle);
+                GUILayout.Label("Choose one existing franchise. Custom franchise creation is disabled.", FrontEndUiStyles.muted);
                 foreach (FranchiseBranding team in FixedFranchiseCatalog.GetAll())
                 {
-                    string label = team.franchiseName + "  •  " + team.city + "  •  " + team.homeGroundName;
-                    if (GUILayout.Button(label, GUILayout.Height(48)))
+                    GUILayout.BeginVertical(GUI.skin.box);
+                    GUILayout.Label(team.franchiseName, FrontEndUiStyles.sectionTitle);
+                    GUILayout.Label(team.city + "  •  " + team.homeGroundName, FrontEndUiStyles.muted);
+                    if (GUILayout.Button("SELECT " + team.shortName, FrontEndUiStyles.secondaryButton, GUILayout.Height(46f)))
                         SelectOrCreateFixedAuctionCareer(team);
+                    GUILayout.EndVertical();
+                }
+                GUILayout.EndVertical();
+            }
+
+            GUILayout.Space(12f);
+            GUILayout.BeginVertical(GUI.skin.box);
+            GUILayout.Label("SAVED CAREERS", FrontEndUiStyles.sectionTitle);
+            if (careers.Count == 0) GUILayout.Label("No saved careers yet.", FrontEndUiStyles.muted);
+            foreach (var c in careers)
+            {
+                if (c == null || c.franchise == null || c.franchise.branding == null) continue;
+                if (GUILayout.Button(c.careerName + "  •  " + c.franchise.branding.franchiseName, FrontEndUiStyles.secondaryButton, GUILayout.Height(46f)))
+                {
+                    selectedCareerId = c.careerId;
+                    selectedGameMode = c.gameMode;
+                    activeCareer = c;
+                    SceneNavigator.Load(Teams);
                 }
             }
-            GUILayout.Space(16); GUILayout.Label("SAVED CAREERS",GUI.skin.box);
-            if (careers.Count==0) GUILayout.Label("No saved careers yet.");
-            foreach (var c in careers)
-                if (c!=null && c.franchise!=null && c.franchise.branding!=null &&
-                    GUILayout.Button(c.careerName+"  •  "+c.franchise.branding.franchiseName,GUILayout.Height(42)))
-                { selectedCareerId=c.careerId; selectedGameMode=c.gameMode; activeCareer=c; SceneNavigator.Load(Teams); }
-            if (GUILayout.Button("MAIN MENU")) SceneNavigator.Load("IPLLegends_MainMenu");
+            if (GUILayout.Button("BACK TO MAIN MENU", FrontEndUiStyles.secondaryButton, GUILayout.Height(44f)))
+                SceneNavigator.Load("IPLLegends_MainMenu");
+            GUILayout.EndVertical();
         }
         private void TeamSelection()
         {
