@@ -17,3 +17,11 @@ These checks protect scene files and their .meta / Build Settings wiring against
 The tests use UnityEditor.AssetDatabase and EditorBuildSettings; they execute only in the Unity EditMode test environment. They have been authored and committed, but have **not** been run in Unity in this workflow. They do not prove successful import/compilation, visual layout, touch interaction, scene navigation at runtime, or Android device compatibility.
 
 No player records, player IDs, sample careers, or roster data are introduced. Existing CareerSaveService, CareerSquadService, PlayingXISelectionService, and MatchBootstrapService remain the authoritative data paths.
+
+## M67 — scene wiring and build identity regression coverage
+
+- Strengthened the four-scene contract so each committed scene must serialize exactly one component reference to the actual `FrontEndSceneController` script GUID.
+- Strengthened Build Settings validation so every registered scene GUID must equal the GUID imported from its matching Unity asset metadata. This catches stale or mismatched scene references even when the path exists.
+- Confirmed by repository inspection that Main Menu, Franchise Hub, Team Selection and Match Setup each already contain one controller component, and the five build entries match their committed scene metadata GUIDs.
+- The existing runtime controller continues to use `CareerSaveService`, `FranchiseService`, `CareerSquadService`, `PlayingXISelectionService` and `MatchBootstrapService`; no fake roster records or player IDs were added.
+- The strengthened EditMode tests are authored and committed, but have not been run in Unity. Scene import, compilation, Play Mode navigation, Android validation and APK build remain outstanding.
