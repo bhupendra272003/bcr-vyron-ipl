@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using IPLLegends.Presentation;
@@ -22,8 +23,10 @@ namespace IPLLegends.Tests
             string controllerGuid = AssetDatabase.AssetPathToGUID(ControllerPath);
             Assert.IsNotEmpty(controllerGuid, "Front-end controller script is missing.");
             string yaml = File.ReadAllText(scenePath);
-            StringAssert.Contains("m_Script: {fileID: 11500000, guid: " + controllerGuid, yaml,
-                "Scene must reference the real FrontEndSceneController script.");
+            MatchCollection controllerReferences = Regex.Matches(yaml,
+                "m_Script: \\{fileID: 11500000, guid: " + Regex.Escape(controllerGuid));
+            Assert.AreEqual(1, controllerReferences.Count,
+                "Scene must contain exactly one real FrontEndSceneController component.");
         }
 
         [Test]
@@ -37,7 +40,10 @@ namespace IPLLegends.Tests
             {
                 Assert.IsTrue(scenes[i].enabled, expected[i] + " must be enabled.");
                 Assert.AreEqual("Assets/Scenes/" + expected[i] + ".unity", scenes[i].path);
-                Assert.IsNotEmpty(AssetDatabase.AssetPathToGUID(scenes[i].path), "Unresolvable scene asset GUID.");
+                string assetGuid = AssetDatabase.AssetPathToGUID(scenes[i].path);
+                Assert.IsNotEmpty(assetGuid, "Unresolvable scene asset GUID.");
+                Assert.AreEqual(assetGuid, scenes[i].guid,
+                    expected[i] + " Build Settings GUID must match the imported scene .meta GUID.");
             }
         }
     }
