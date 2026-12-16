@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 using IPLLegends.Presentation;
 
 namespace IPLLegends.Tests
@@ -27,6 +28,19 @@ namespace IPLLegends.Tests
                 "m_Script: \\{fileID: 11500000, guid: " + Regex.Escape(controllerGuid));
             Assert.AreEqual(1, controllerReferences.Count,
                 "Scene must contain exactly one real FrontEndSceneController component.");
+        }
+
+        [Test]
+        public void OfficialBcrLogoIsImportedFromRuntimeResources()
+        {
+            const string logoPath = "Assets/Resources/BCRGroupLogo.png";
+            Assert.IsTrue(File.Exists(logoPath), "Official BCR GROUP logo file is missing.");
+            Assert.IsNotEmpty(AssetDatabase.AssetPathToGUID(logoPath),
+                "Official BCR GROUP logo .meta GUID was not imported.");
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Texture2D>(logoPath),
+                "Official BCR GROUP logo must import as a Texture2D.");
+            Assert.AreEqual("BCRGroupLogo", System.IO.Path.GetFileNameWithoutExtension(logoPath),
+                "Resources.Load<Texture2D>(\"BCRGroupLogo\") depends on this exact asset name.");
         }
 
         [Test]
