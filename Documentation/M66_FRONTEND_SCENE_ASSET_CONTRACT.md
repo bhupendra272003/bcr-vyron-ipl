@@ -25,3 +25,10 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 - Confirmed by repository inspection that Main Menu, Franchise Hub, Team Selection and Match Setup each already contain one controller component, and the five build entries match their committed scene metadata GUIDs.
 - The existing runtime controller continues to use `CareerSaveService`, `FranchiseService`, `CareerSquadService`, `PlayingXISelectionService` and `MatchBootstrapService`; no fake roster records or player IDs were added.
 - The strengthened EditMode tests are authored and committed, but have not been run in Unity. Scene import, compilation, Play Mode navigation, Android validation and APK build remain outstanding.
+
+
+## M67 — official runtime logo asset contract
+
+- Added an EditMode asset contract that checks the official `Assets/Resources/BCRGroupLogo.png` file exists, has an imported AssetDatabase GUID, and imports as a `Texture2D` under the exact `BCRGroupLogo` resource name used by `Resources.Load<Texture2D>("BCRGroupLogo")` in the Main Menu.
+- This catches missing files, missing metadata/import failures and resource-name drift before a Unity Editor build.
+- The test is authored and committed but has not been executed in Unity. AssetDatabase import success, visual placement, scene playthrough and Android validation remain unverified.
