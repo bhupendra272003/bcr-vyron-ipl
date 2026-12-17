@@ -29,6 +29,27 @@ namespace IPLLegends.Presentation
         {
             return !string.Equals(previousHomeCareerId, currentHomeCareerId, StringComparison.Ordinal);
         }
+
+        /// <summary>
+        /// A local career is selectable as an opponent only when it is a distinct,
+        /// identifiable franchise with a complete, persisted and valid Playing XI.
+        /// </summary>
+        public static bool IsEligibleOpponent(CareerSave home, CareerSave candidate)
+        {
+            if (home == null || candidate == null ||
+                string.IsNullOrWhiteSpace(home.careerId) ||
+                string.IsNullOrWhiteSpace(candidate.careerId) ||
+                string.Equals(home.careerId, candidate.careerId, StringComparison.Ordinal) ||
+                home.franchise == null || candidate.franchise == null ||
+                home.franchise.branding == null || candidate.franchise.branding == null ||
+                string.IsNullOrWhiteSpace(home.franchise.franchiseId) ||
+                string.IsNullOrWhiteSpace(candidate.franchise.franchiseId) ||
+                string.IsNullOrWhiteSpace(candidate.franchise.branding.franchiseName) ||
+                string.Equals(home.franchise.franchiseId, candidate.franchise.franchiseId, StringComparison.Ordinal))
+                return false;
+
+            return PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI).IsValid;
+        }
     }
     public static class FrontEndTeamSelectionPolicy
     {
@@ -601,13 +622,8 @@ namespace IPLLegends.Presentation
             int eligibleOpponents = 0;
             foreach (CareerSave candidate in careers)
             {
-                if (candidate == null || candidate.franchise == null ||
-                    candidate.careerId == home.careerId ||
-                    candidate.franchise.franchiseId == home.franchise.franchiseId)
+                if (!FrontEndMatchSetupPolicy.IsEligibleOpponent(home, candidate))
                     continue;
-                PlayingXIValidationResult validation =
-                    PlayingXISelectionPolicy.Validate(candidate, candidate.playingXI);
-                if (!validation.IsValid) continue;
                 eligibleOpponents++;
                 bool selected = opponentCareerId == candidate.careerId;
                 if (GUILayout.Button((selected ? "✓ " : "") +
