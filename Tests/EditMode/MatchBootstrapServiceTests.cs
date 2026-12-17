@@ -107,6 +107,50 @@ namespace IPLLegends.Tests
             Assert.IsFalse(badFormat.IsValid);
         }
 
+        [Test]
+        public void OpponentEligibilityAcceptsOnlyDistinctCareerWithValidSavedXi()
+        {
+            CareerSave home = CreateCareer("Home", "HOM");
+            CareerSave away = CreateCareer("Away", "AWY");
+            RegisterValidXI(home);
+            RegisterValidXI(away);
+
+            Assert.IsTrue(FrontEndMatchSetupPolicy.IsEligibleOpponent(
+                saves.LoadCareer(home.careerId), saves.LoadCareer(away.careerId)));
+            Assert.IsFalse(FrontEndMatchSetupPolicy.IsEligibleOpponent(
+                saves.LoadCareer(home.careerId), saves.LoadCareer(home.careerId)));
+        }
+
+        [Test]
+        public void OpponentEligibilityRejectsSameFranchiseAndIncompleteOpponent()
+        {
+            CareerSave home = CreateCareer("Home", "HOM");
+            RegisterValidXI(home);
+            CareerSave duplicate = saves.CreateCareer("Second save", GameMode.FranchiseAuction,
+                "IPL-TEST", home.franchise);
+            RegisterValidXI(duplicate);
+            CareerSave incomplete = CreateCareer("Incomplete", "INC");
+
+            Assert.IsFalse(FrontEndMatchSetupPolicy.IsEligibleOpponent(
+                saves.LoadCareer(home.careerId), saves.LoadCareer(duplicate.careerId)));
+            Assert.IsFalse(FrontEndMatchSetupPolicy.IsEligibleOpponent(
+                saves.LoadCareer(home.careerId), saves.LoadCareer(incomplete.careerId)));
+        }
+
+        [Test]
+        public void OpponentEligibilityRejectsMissingOrMalformedFranchiseIdentity()
+        {
+            CareerSave home = CreateCareer("Home", "HOM");
+            CareerSave away = CreateCareer("Away", "AWY");
+            RegisterValidXI(home);
+            RegisterValidXI(away);
+            away.franchise.branding = null;
+
+            Assert.IsFalse(FrontEndMatchSetupPolicy.IsEligibleOpponent(home, away));
+            Assert.IsFalse(FrontEndMatchSetupPolicy.IsEligibleOpponent(home, null));
+            Assert.IsFalse(FrontEndMatchSetupPolicy.IsEligibleOpponent(null, away));
+        }
+
         private CareerSave CreateCareer(string careerName, string shortName)
         {
             var branding = new FranchiseBranding
