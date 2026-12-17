@@ -32,3 +32,13 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 - Added an EditMode asset contract that checks the official `Assets/Resources/BCRGroupLogo.png` file exists, has an imported AssetDatabase GUID, and imports as a `Texture2D` under the exact `BCRGroupLogo` resource name used by `Resources.Load<Texture2D>("BCRGroupLogo")` in the Main Menu.
 - This catches missing files, missing metadata/import failures and resource-name drift before a Unity Editor build.
 - The test is authored and committed but has not been executed in Unity. AssetDatabase import success, visual placement, scene playthrough and Android validation remain unverified.
+
+
+## M68 — validated local opponent selection
+
+- Extracted the Match Setup opponent eligibility rule into `FrontEndMatchSetupPolicy.IsEligibleOpponent`.
+- A selectable opponent must be a different saved career and franchise, have complete franchise identity/branding, and have a valid persisted Playing XI.
+- Match Setup now uses this single policy instead of maintaining an inline partial filter. Malformed career/franchise records are excluded before the UI reads their branding.
+- Added EditMode coverage for valid opponents, same-career/same-franchise rejection, missing Playing XI, null records and malformed franchise branding.
+- The match bootstrap service remains the final authoritative validation before navigation into the stadium scene.
+- Tests are authored but have not been executed in Unity. Unity import/compile, Editor playthrough, Android validation and APK build remain pending.
