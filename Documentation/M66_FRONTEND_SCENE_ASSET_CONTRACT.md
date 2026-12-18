@@ -51,7 +51,7 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 
 ## Scene implementation audit
 
-- The four front-end .unity files are committed scene assets with matching .meta GUIDs and enabled Build Settings entries. Each currently contains the same serialized scene object/controller layout; the shared FrontEndSceneController selects the screen implementation from the active scene name. This is a shared-controller design, not four separately art-directed Canvas/prefab layouts.
+- The four front-end .unity files are committed scene assets with matching .meta GUIDs and enabled Build Settings entries. Each currently contains the same 23-object scene structure and one shared controller; their serialized camera rotation/position differs by scene. The FrontEndSceneController selects the screen implementation from the active scene name. This is a shared-controller/IMGUI design, not four separately art-directed Canvas/prefab layouts.
 - The screens are currently drawn with Unity IMGUI (OnGUI) rather than independent Canvas prefabs. The files are valid repository text assets, but repository inspection alone cannot prove Unity import, runtime navigation, touch behavior, or Android rendering.
 - A future visual UI pass should replace the shared IMGUI presentation with lightweight reusable Canvas/prefab components only after Unity Editor import and current controller behavior are verified.
 - The existing manual player-registration form remains a local career-entry feature; it is not a verified official IPL roster importer. No test data is presented as real player data.
