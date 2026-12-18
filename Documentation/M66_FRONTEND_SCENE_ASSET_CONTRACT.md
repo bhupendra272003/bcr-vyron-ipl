@@ -42,3 +42,16 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 - Added EditMode coverage for valid opponents, same-career/same-franchise rejection, missing Playing XI, null records and malformed franchise branding.
 - The match bootstrap service remains the final authoritative validation before navigation into the stadium scene.
 - Tests are authored but have not been executed in Unity. Unity import/compile, Editor playthrough, Android validation and APK build remain pending.
+
+## M69 — offline navigation and match-format policy tests
+
+- Added EditMode regression coverage for the saved-career Continue destination, the four-scene catalog boundary, Android Back routing (including the open registration form), and the supported 5/10/20-over bowling quotas.
+- Unsupported match formats are asserted to throw rather than silently falling back.
+- These tests exercise the existing production policies; they add no player records, player IDs, roster rows, or career saves.
+
+## Scene implementation audit
+
+- The four front-end .unity files are committed scene assets with matching .meta GUIDs and enabled Build Settings entries. Each currently contains the same serialized scene object/controller layout; the shared FrontEndSceneController selects the screen implementation from the active scene name. This is a shared-controller design, not four separately art-directed Canvas/prefab layouts.
+- The screens are currently drawn with Unity IMGUI (OnGUI) rather than independent Canvas prefabs. The files are valid repository text assets, but repository inspection alone cannot prove Unity import, runtime navigation, touch behavior, or Android rendering.
+- A future visual UI pass should replace the shared IMGUI presentation with lightweight reusable Canvas/prefab components only after Unity Editor import and current controller behavior are verified.
+- The existing manual player-registration form remains a local career-entry feature; it is not a verified official IPL roster importer. No test data is presented as real player data.
