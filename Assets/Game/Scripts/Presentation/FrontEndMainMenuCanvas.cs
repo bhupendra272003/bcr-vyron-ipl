@@ -33,7 +33,7 @@ namespace IPLLegends.Presentation
         private static void Build(Scene scene)
         {
             FrontEndSceneController controller = Object.FindObjectOfType<FrontEndSceneController>();
-            if (controller != null) controller.enabled = scene.name != MainMenuScene;
+            if (controller != null && scene.name == MainMenuScene) controller.enabled = false;
             if (scene.name != MainMenuScene ||
                 GameObject.Find("IPL LEGENDS Native Main Menu") != null) return;
 
