@@ -10,6 +10,13 @@ namespace IPLLegends.Presentation
         [SerializeField] private Collider[] groundingParts;
 
         public string BatterId => batterId;
+
+        public void SetBatterIdentity(string playerId)
+        {
+            if (string.IsNullOrWhiteSpace(playerId))
+                throw new System.ArgumentException("A batter identity is required.", nameof(playerId));
+            batterId = playerId;
+        }
         public bool IsGrounded => groundContact != null && groundContact.IsGrounded;
         public Collider[] GroundingParts => groundingParts;
     }

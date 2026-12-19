@@ -5,24 +5,20 @@ using System.Text;
 using UnityEngine;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
+using IPLLegends.Players;
 using IPLLegends.Rules;
 using IPLLegends.Tournament;
-
 namespace IPLLegends.Persistence
 {
-    /// <summary>Local-only career slot storage. Each career has an independent JSON file and backup.</summary>
     public sealed class CareerSaveService
     {
-        private const int CurrentSchemaVersion = 3;
+        private const int CurrentSchemaVersion = 5;
         private readonly string directory;
-
         public CareerSaveService(string rootDirectory = null)
         {
             directory = string.IsNullOrWhiteSpace(rootDirectory)
-                ? Path.Combine(Application.persistentDataPath, "IPL_LEGENDS", "Careers")
-                : rootDirectory;
+                ? Path.Combine(Application.persistentDataPath, "IPL_LEGENDS", "Careers") : rootDirectory;
         }
-
         public CareerSave CreateCareer(string careerName, GameMode gameMode, string seasonId, FranchiseRecord franchise)
         {
             if (string.IsNullOrWhiteSpace(careerName)) throw new ArgumentException("Career name is required.", nameof(careerName));
@@ -35,7 +31,6 @@ namespace IPLLegends.Persistence
             SaveCareer(career);
             return career;
         }
-
         public void SaveCareer(CareerSave career)
         {
             Validate(career);
@@ -54,22 +49,14 @@ namespace IPLLegends.Persistence
             }
             File.Move(temp, path);
         }
-
         public CareerSave LoadCareer(string careerId)
         {
             var path = GetPath(careerId);
             var backup = path + ".bak";
             if (!File.Exists(path) && File.Exists(backup)) File.Copy(backup, path);
             if (!File.Exists(path)) return null;
-            try
-            {
-                return Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(path, Encoding.UTF8)));
-            }
-            catch (InvalidOperationException)
-            {
-                // A newer save must never be silently replaced by an older backup.
-                throw;
-            }
+            try { return Validate(JsonUtility.FromJson<CareerSave>(File.ReadAllText(path, Encoding.UTF8))); }
+            catch (InvalidOperationException) { throw; }
             catch
             {
                 if (!File.Exists(backup)) throw;
@@ -78,7 +65,6 @@ namespace IPLLegends.Persistence
                 return recovered;
             }
         }
-
         public List<CareerSave> ListCareers()
         {
             var result = new List<CareerSave>();
@@ -92,18 +78,13 @@ namespace IPLLegends.Persistence
                 else if (id.EndsWith(".json.tmp", StringComparison.OrdinalIgnoreCase)) id = id.Substring(0, id.Length - ".json.tmp".Length);
                 else if (id.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) id = id.Substring(0, id.Length - ".json".Length);
                 if (!seen.Add(id)) continue;
-                try
-                {
-                    var save = LoadCareer(id);
-                    if (save != null) result.Add(save);
-                }
+                try { var save = LoadCareer(id); if (save != null) result.Add(save); }
                 catch (InvalidOperationException) { throw; }
-                catch { /* Keep a damaged slot isolated; do not block the remaining career list. */ }
+                catch { }
             }
             result.Sort((a, b) => b.modifiedUtcTicks.CompareTo(a.modifiedUtcTicks));
             return result;
         }
-
         public bool DeleteCareer(string careerId)
         {
             var path = GetPath(careerId);
@@ -113,7 +94,6 @@ namespace IPLLegends.Persistence
             if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp");
             return existed;
         }
-
         private string GetPath(string careerId)
         {
             if (string.IsNullOrWhiteSpace(careerId) || careerId.Length != 32)
@@ -122,7 +102,6 @@ namespace IPLLegends.Persistence
                 if (!Uri.IsHexDigit(careerId[i])) throw new ArgumentException("Career ID contains invalid characters.", nameof(careerId));
             return Path.Combine(directory, "career_" + careerId + ".json");
         }
-
         private static CareerSave Validate(CareerSave career)
         {
             if (career == null || string.IsNullOrWhiteSpace(career.careerId) ||
@@ -130,14 +109,25 @@ namespace IPLLegends.Persistence
                 throw new InvalidDataException("Career save is incomplete or corrupt.");
             if (career.schemaVersion > CurrentSchemaVersion)
                 throw new InvalidOperationException("Career save was created by a newer game version.");
-            if (career.schemaVersion < 1)
-                throw new InvalidDataException("Career save schema version is invalid.");
-            // Schema 1 careers predate season statistics; preserve the career and migrate in memory.
-            if (career.seasonPerformance == null) career.seasonPerformance = new IPLLegends.Players.PlayerPerformanceLedgerSnapshot();
-            // Validate and normalize nested statistics before a save can overwrite the last known-good file.
-            career.seasonPerformance = IPLLegends.Players.PlayerPerformanceLedger.FromSnapshot(career.seasonPerformance).ExportSnapshot();
+            if (career.schemaVersion < 1) throw new InvalidDataException("Career save schema version is invalid.");
+            if (career.seasonPerformance == null) career.seasonPerformance = new PlayerPerformanceLedgerSnapshot();
+            career.seasonPerformance = PlayerPerformanceLedger.FromSnapshot(career.seasonPerformance).ExportSnapshot();
             if (career.tournament == null) career.tournament = new TournamentSnapshot();
             career.tournament = TournamentService.FromSnapshot(career.tournament).ExportSnapshot();
+            career.squad = career.squad ?? new List<PlayerRecord>();
+            if (career.playingXI != null)
+            {
+                PlayingXIValidationResult xiValidation = PlayingXISelectionPolicy.Validate(career, career.playingXI);
+                if (!xiValidation.IsValid) throw new InvalidDataException("Career playing XI is invalid: " + string.Join(" ", xiValidation.Errors));
+            }
+            foreach (PlayerRecord player in career.squad)
+            {
+                if (player == null) throw new InvalidDataException("Career squad contains an empty player record.");
+                player.Normalize();
+            }
+            PlayerRegistrationResult squadValidation = PlayerRegistrationValidator.Validate(career.squad, 25, 8);
+            if (!squadValidation.IsValid)
+                throw new InvalidDataException("Career squad is invalid: " + string.Join(" ", squadValidation.Errors));
             if (career.latestMatchDelivery != null)
             {
                 MatchDeliveryEvent delivery = career.latestMatchDelivery;

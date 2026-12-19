@@ -19,6 +19,14 @@ namespace IPLLegends.Presentation
         [SerializeField] private BattingEnd creaseEnd = BattingEnd.Striker;
 
         public FieldingEvidenceSceneAdapter EvidenceAdapter => evidenceAdapter;
+        public string BatterId => batterId;
+
+        public void SetBatterIdentity(string playerId)
+        {
+            if (string.IsNullOrWhiteSpace(playerId))
+                throw new System.ArgumentException("A batter identity is required.", nameof(playerId));
+            batterId = playerId;
+        }
         public bool LastRelayAccepted { get; private set; }
 
         /// <summary>Place at the frame when the batter commits to running.</summary>
