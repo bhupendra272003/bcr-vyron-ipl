@@ -55,3 +55,12 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 - The screens are currently drawn with Unity IMGUI (OnGUI) rather than independent Canvas prefabs. The files are valid repository text assets, but repository inspection alone cannot prove Unity import, runtime navigation, touch behavior, or Android rendering.
 - A future visual UI pass should replace the shared IMGUI presentation with lightweight reusable Canvas/prefab components only after Unity Editor import and current controller behavior are verified.
 - The existing manual player-registration form remains a local career-entry feature; it is not a verified official IPL roster importer. No test data is presented as real player data.
+
+
+## M70 — native Main Menu Canvas
+
+- Added `FrontEndMainMenuCanvas`, a runtime-generated uGUI overlay for the existing Main Menu scene. It provides a branded title/crest area and large touch targets for Continue Career and New Franchise.
+- Continue Career reads the real local career count from `CareerSaveService.ListCareers()` and routes through `FrontEndMainMenuPolicy` / `FrontEndSceneCatalog`; no sample career or player data is created.
+- The Main Menu's legacy IMGUI controller is disabled while the native Canvas is active; the existing controller remains enabled on other front-end pages. The existing Franchise Hub Canvas remains independently responsible for the Hub screen.
+- Added focused EditMode tests for empty and non-empty saved-career routing.
+- Script, metadata, tests and documentation are committed. Unity Editor import/compile, EditMode execution, scene playthrough, Android touch/safe-area validation and APK build have not been executed here. The logo uses the existing `Resources/BCRGroupLogo` contract and retains its fallback if the resource is unavailable.
