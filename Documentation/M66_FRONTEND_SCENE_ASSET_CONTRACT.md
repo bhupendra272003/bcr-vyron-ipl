@@ -64,3 +64,11 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 - The Main Menu's legacy IMGUI controller is disabled while the native Canvas is active; the existing controller remains enabled on other front-end pages. The existing Franchise Hub Canvas remains independently responsible for the Hub screen.
 - Added focused EditMode tests for empty and non-empty saved-career routing.
 - Script, metadata, tests and documentation are committed. Unity Editor import/compile, EditMode execution, scene playthrough, Android touch/safe-area validation and APK build have not been executed here. The logo uses the existing `Resources/BCRGroupLogo` contract and retains its fallback if the resource is unavailable.
+
+
+## M71 — Main Menu Continue Career selection fix
+
+- Fixed the native Main Menu's Continue Career action to select the first usable persisted career ID before opening Team Selection. Previously it only checked the career count and navigated, leaving the controller's selected career unset on this native UI path.
+- Added a pure policy helper that safely skips null or malformed saved-career entries, plus EditMode regression tests for first-valid selection and empty/null collections.
+- The UI continues to use CareerSaveService.ListCareers() and FrontEndSceneController.SelectCareerAndOpenTeams; no synthetic career or roster data is created.
+- Changes are committed but Unity compilation, EditMode execution and runtime navigation remain unverified in this environment.
