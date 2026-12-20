@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -96,8 +97,14 @@ namespace IPLLegends.Presentation
 
             AddButton(content, "CONTINUE CAREER", true, () =>
             {
-                int count = new CareerSaveService().ListCareers().Count;
-                SceneNavigator.Load(FrontEndMainMenuPolicy.GetContinueCareerTarget(count));
+                var savedCareers = new CareerSaveService().ListCareers();
+                string careerId = FrontEndMainMenuPolicy.GetFirstSavedCareerId(savedCareers);
+                if (!string.IsNullOrEmpty(careerId))
+                {
+                    FrontEndSceneController.SelectCareerAndOpenTeams(careerId);
+                    return;
+                }
+                SceneNavigator.Load(FrontEndSceneCatalog.FranchiseHub);
             });
             AddButton(content, "NEW FRANCHISE", false,
                 () => SceneNavigator.Load(FrontEndSceneCatalog.FranchiseHub));
@@ -163,6 +170,19 @@ namespace IPLLegends.Presentation
         public static string GetContinueCareerTarget(int savedCareerCount)
         {
             return FrontEndSceneCatalog.GetContinueCareerTarget(savedCareerCount > 0);
+        }
+
+        /// <summary>Returns the first usable persisted career ID, skipping malformed entries.</summary>
+        public static string GetFirstSavedCareerId(IList<CareerSave> careers)
+        {
+            if (careers == null) return null;
+            for (int i = 0; i < careers.Count; i++)
+            {
+                CareerSave career = careers[i];
+                if (career != null && !string.IsNullOrWhiteSpace(career.careerId))
+                    return career.careerId;
+            }
+            return null;
         }
     }
 }
