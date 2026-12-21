@@ -72,3 +72,11 @@ No player records, player IDs, sample careers, or roster data are introduced. Ex
 - Added a pure policy helper that safely skips null or malformed saved-career entries, plus EditMode regression tests for first-valid selection and empty/null collections.
 - The UI continues to use CareerSaveService.ListCareers() and FrontEndSceneController.SelectCareerAndOpenTeams; no synthetic career or roster data is created.
 - Changes are committed but Unity compilation, EditMode execution and runtime navigation remain unverified in this environment.
+
+
+## M72 — Android front-end layout policy regression tests
+
+- Added Tests/EditMode/FrontEndSceneLayoutPolicyTests.cs to cover the existing safe-area panel calculation, the reserved top header, the 720-point maximum panel width, and the fixed Team Selection navigation footer viewport.
+- These tests exercise the shared production layout policy used by the IMGUI front-end; they do not imply that the Team Selection page has been converted to native uGUI.
+- Added a Unity MonoImporter metadata file for the test script.
+- The tests are authored and committed but have not been executed in Unity. Import, compilation, EditMode execution, Android rendering and touch interaction remain unverified.
