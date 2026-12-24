@@ -175,7 +175,7 @@ namespace IPLLegends.Presentation
             {
                 if (on)
                 {
-                    if (selected.Count >= PlayingXISelectionPolicy.RequiredPlayers)
+                    if (!FrontEndTeamSelectionCanvasPolicy.CanToggleSelection(selected.Count, false))
                     {
                         toggle.SetIsOnWithoutNotify(false);
                         SetStatus("A Playing XI can contain only 11 players.");
@@ -195,7 +195,8 @@ namespace IPLLegends.Presentation
 
         private static void AddRoleCycle(Transform parent, int roleIndex)
         {
-            Button button = AddButton(parent, "", false, () =>
+            Button roleButton = null;
+            roleButton = AddButton(parent, "", false, () =>
             {
                 List<PlayerRecord> choices = new List<PlayerRecord>();
                 foreach (PlayerRecord p in roster)
@@ -204,10 +205,10 @@ namespace IPLLegends.Presentation
                 if (choices.Count == 0) { SetStatus("Select eligible XI players before assigning " + roleNames[roleIndex] + "."); return; }
                 int current = choices.FindIndex(p => p.playerId == roleIds[roleIndex]);
                 roleIds[roleIndex] = choices[(current + 1) % choices.Count].playerId;
-                RefreshRoleLabel(button, roleIndex);
+                RefreshRoleLabel(roleButton, roleIndex);
                 RefreshStatus();
             });
-            RefreshRoleLabel(button, roleIndex);
+            RefreshRoleLabel(roleButton, roleIndex);
         }
 
         private static void RefreshRoleLabel(Button button, int index)
@@ -231,7 +232,7 @@ namespace IPLLegends.Presentation
             };
             PlayingXIValidationResult result = playingXI.Save(career.careerId, selection);
             SetStatus(result.IsValid ? "PLAYING XI SAVED AND VALIDATED." : string.Join("  ", result.Errors));
-            RefreshStatus();
+            if (result.IsValid && continueButton != null) continueButton.interactable = true;
         }
 
         private static void ContinueToSetup()
