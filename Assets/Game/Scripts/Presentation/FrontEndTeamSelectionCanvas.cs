@@ -169,6 +169,7 @@ namespace IPLLegends.Presentation
             label.fontSize = 17;
             label.color = Ivory;
             label.alignment = TextAnchor.MiddleLeft;
+            label.raycastTarget = false;
             label.text = "   " + player.displayName + "  •  " + player.role + "  •  " + player.countryCode +
                 (player.condition != null && player.condition.injuryStatus == PlayerInjuryStatus.Injured ? "  •  INJURED" : "");
             toggle.onValueChanged.AddListener(on =>
