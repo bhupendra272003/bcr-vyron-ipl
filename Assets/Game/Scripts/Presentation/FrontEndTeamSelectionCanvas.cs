@@ -144,6 +144,7 @@ namespace IPLLegends.Presentation
             career = string.IsNullOrWhiteSpace(careerId) ? null : saves.LoadCareer(careerId);
             if (career == null) return;
             roster.AddRange(squads.GetSquad(career.careerId));
+            roster.RemoveAll(p => p == null || string.IsNullOrWhiteSpace(p.playerId));
             PlayingXISelection saved = playingXI.Load(career.careerId);
             if (saved == null) return;
             if (saved.playerIds != null) selected.AddRange(saved.playerIds);
@@ -232,8 +233,8 @@ namespace IPLLegends.Presentation
                 openingBowlerId = roleIds[4]
             };
             PlayingXIValidationResult result = playingXI.Save(career.careerId, selection);
+            RefreshStatus();
             SetStatus(result.IsValid ? "PLAYING XI SAVED AND VALIDATED." : string.Join("  ", result.Errors));
-            if (result.IsValid && continueButton != null) continueButton.interactable = true;
         }
 
         private static void ContinueToSetup()
@@ -247,20 +248,38 @@ namespace IPLLegends.Presentation
 
         private static void RefreshStatus()
         {
+            PlayingXISelection currentSelection = new PlayingXISelection
+            {
+                playerIds = new List<string>(selected),
+                captainId = roleIds[0], wicketKeeperId = roleIds[1],
+                openingStrikerId = roleIds[2], openingNonStrikerId = roleIds[3],
+                openingBowlerId = roleIds[4]
+            };
+            PlayingXIValidationResult result = career == null
+                ? FrontEndTeamSelectionPolicy.ValidateForMatchSetup(null)
+                : PlayingXISelectionPolicy.Validate(career, currentSelection);
+            bool savedMatches = false;
+            if (career != null)
+            {
+                PlayingXISelection saved = playingXI.Load(career.careerId);
+                if (saved != null && saved.playerIds != null && saved.playerIds.Count == selected.Count)
+                {
+                    savedMatches = true;
+                    foreach (string id in selected) if (!saved.playerIds.Contains(id)) savedMatches = false;
+                    savedMatches = savedMatches && saved.captainId == roleIds[0] &&
+                        saved.wicketKeeperId == roleIds[1] && saved.openingStrikerId == roleIds[2] &&
+                        saved.openingNonStrikerId == roleIds[3] && saved.openingBowlerId == roleIds[4];
+                }
+            }
             if (status != null)
             {
-                PlayingXIValidationResult result = career == null
-                    ? FrontEndTeamSelectionPolicy.ValidateForMatchSetup(null)
-                    : FrontEndTeamSelectionPolicy.ValidateForMatchSetup(saves.LoadCareer(career.careerId));
-                status.text = "SELECTED " + selected.Count + "/11  •  " +
-                    (result.IsValid ? "MATCH READY" : "MATCH NOT READY\n" + string.Join("  ", result.Errors));
+                string state = !result.IsValid ? "MATCH NOT READY\n" + string.Join("  ", result.Errors)
+                    : (savedMatches ? "MATCH READY" : "VALID SELECTION — SAVE TO CONTINUE");
+                status.text = "SELECTED " + selected.Count + "/11  •  " + state;
             }
-            bool valid = career != null &&
-                FrontEndTeamSelectionPolicy.CanContinueToMatchSetup(saves.LoadCareer(career.careerId));
-            if (continueButton != null) continueButton.interactable = valid;
+            if (continueButton != null) continueButton.interactable = result.IsValid && savedMatches;
             if (saveButton != null) saveButton.interactable = career != null;
         }
-
         private static void SetStatus(string value) { if (status != null) status.text = value; }
         private static RectTransform Rect(string name, Transform parent)
         {
