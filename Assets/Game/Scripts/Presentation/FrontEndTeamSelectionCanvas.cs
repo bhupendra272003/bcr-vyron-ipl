@@ -79,7 +79,11 @@ namespace IPLLegends.Presentation
             header.sizeDelta = new Vector2(0f, 128f);
             Image headerImage = header.gameObject.AddComponent<Image>();
             headerImage.color = Panel;
-            AddLabel(header, "TEAM SELECTION", 30, Gold, 90f);
+            Text headerTitle = AddLabel(header, "TEAM SELECTION", 30, Gold, 90f);
+            headerTitle.rectTransform.anchorMin = new Vector2(0.08f, 0f);
+            headerTitle.rectTransform.anchorMax = new Vector2(0.94f, 1f);
+            headerTitle.rectTransform.offsetMin = new Vector2(0f, 0f);
+            headerTitle.rectTransform.offsetMax = Vector2.zero;
 
             RectTransform scrollRect = Rect("Squad Scroll View", safe);
             scrollRect.anchorMin = Vector2.zero;
@@ -170,6 +174,10 @@ namespace IPLLegends.Presentation
             label.fontSize = 17;
             label.color = Ivory;
             label.alignment = TextAnchor.MiddleLeft;
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(18f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-8f, 0f);
             label.raycastTarget = false;
             label.text = "   " + player.displayName + "  •  " + player.role + "  •  " + player.countryCode +
                 (player.condition != null && player.condition.injuryStatus == PlayerInjuryStatus.Injured ? "  •  INJURED" : "");
