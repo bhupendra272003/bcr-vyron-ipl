@@ -155,6 +155,8 @@ namespace IPLLegends.Presentation
         private Vector2 scroll;
         private string message = "";
         /// <summary>Opens a selected locally saved career from native front-end UI.</summary>
+        public static string SelectedCareerId => selectedCareerId;
+
         public static void SelectCareerAndOpenTeams(string careerId)
         {
             if (string.IsNullOrWhiteSpace(careerId)) return;
