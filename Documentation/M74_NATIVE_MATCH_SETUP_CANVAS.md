@@ -5,7 +5,7 @@
 - Loads the selected home career and local career list through `CareerSaveService`; it does not introduce sample teams, player IDs, or network dependencies.
 - Filters opponents with the existing `FrontEndMatchSetupPolicy.IsEligibleOpponent`, requiring a different saved franchise and a valid persisted Playing XI.
 - Exposes the existing 5/10/20-over formats and home/opponent batting-order choice. Bowling quotas continue to come from the shared ruleset authority through `FrontEndMatchSetupPolicy.CreateRuleset` and `BowlingRules`.
-- Calls `MatchBootstrapService.Create` for final validation and resolution of the actual 22 saved `PlayerRecord` instances. Only a valid result is stored in `MatchBootstrapContext`.
+- Re-reads both selected career records immediately before starting, then calls `MatchBootstrapService.Create` for final validation and resolution of the actual 22 saved `PlayerRecord` instances. Only a valid result is stored in `MatchBootstrapContext`.
 - Starts the existing `IPLLegends_Match_Blockout` scene through `SceneNavigator`; the existing `MatchBootstrapSceneBridge` remains responsible for configuring the runtime coordinator and lifecycle presenter.
 - Adds Android Back/Escape navigation to Team Selection. The old IMGUI controller is disabled only on Match Setup while this Canvas owns that screen.
 
