@@ -164,12 +164,17 @@ namespace IPLLegends.Presentation
             catch (System.Exception ex) { Debug.LogError("Could not load local careers: " + ex.Message); }
 
             string selectedId = FrontEndSceneController.SelectedCareerId;
+            string previousOpponentId = opponent == null ? "" : opponent.careerId;
             if (FrontEndMatchSetupPolicy.ShouldResetOpponentSelection(homeCareerId, selectedId))
-                opponent = null;
+                previousOpponentId = "";
             homeCareerId = selectedId ?? "";
             home = string.IsNullOrWhiteSpace(homeCareerId) ? null : saves.LoadCareer(homeCareerId);
             if (home != null && (home.franchise == null || home.franchise.branding == null))
                 home = null;
+            opponent = string.IsNullOrWhiteSpace(previousOpponentId)
+                ? null : careers.Find(c => c != null && c.careerId == previousOpponentId);
+            if (!FrontEndMatchSetupPolicy.IsEligibleOpponent(home, opponent))
+                opponent = null;
         }
 
         private static void AddFormatButton(Transform parent, int value)
@@ -187,6 +192,16 @@ namespace IPLLegends.Presentation
             if (home == null || opponent == null)
             {
                 SetStatus("Choose a valid home franchise and a different local opponent.");
+                return;
+            }
+            // Re-read both records immediately before bootstrap so the match cannot use stale
+            // in-memory squads or a Playing XI that was changed after this screen was opened.
+            home = saves.LoadCareer(homeCareerId);
+            opponent = opponent == null ? null : saves.LoadCareer(opponent.careerId);
+            if (!FrontEndMatchSetupPolicy.IsEligibleOpponent(home, opponent))
+            {
+                SetStatus("The selected opponent is no longer eligible. Choose a saved franchise with a current valid Playing XI.");
+                RefreshStatus();
                 return;
             }
             MatchBootstrapResult result = MatchBootstrapService.Create(home, opponent, overs, homeBatsFirst);
