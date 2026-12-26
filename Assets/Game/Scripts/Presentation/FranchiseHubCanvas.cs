@@ -8,6 +8,7 @@ using IPLLegends.Application;
 using IPLLegends.Core;
 using IPLLegends.Franchise;
 using IPLLegends.Persistence;
+using IPLLegends.Players;
 
 namespace IPLLegends.Presentation
 {
@@ -169,12 +170,12 @@ namespace IPLLegends.Presentation
 
             AddLabel(card, "CREATE YOUR FRANCHISE", 26, Gold, FontStyle.Bold, 44f);
             AddLabel(card, "All details are saved locally on this device.", 17, Muted, FontStyle.Normal, 32f);
-            var career = AddInput(card, "Career name", "My IPL Career");
-            var franchise = AddInput(card, "Franchise name", "My Franchise");
-            var shortName = AddInput(card, "Short name (up to 5 characters)", "MYFC");
-            var city = AddInput(card, "City", "Udaipur");
-            var groundId = AddInput(card, "Home ground ID", "home-ground");
-            var groundName = AddInput(card, "Home ground name", "Home Stadium");
+            var career = AddInput(card, "Career name", "");
+            var franchise = AddInput(card, "Franchise name", "");
+            var shortName = AddInput(card, "Short name (up to 5 characters)", "");
+            var city = AddInput(card, "City", "");
+            var groundId = AddInput(card, "Home ground ID", "");
+            var groundName = AddInput(card, "Home ground name", "");
             var status = AddLabel(card, "", 16, Gold, FontStyle.Normal, 54f);
             var create = Button(card, "CREATE & SAVE FRANCHISE", true);
             create.onClick.AddListener(() =>
@@ -211,29 +212,114 @@ namespace IPLLegends.Presentation
             Image(card.gameObject, "Card Background", Panel);
             var vertical = card.gameObject.AddComponent<VerticalLayoutGroup>();
             vertical.padding = new RectOffset(22, 22, 18, 20);
-            vertical.spacing = 10f;
+            vertical.spacing = 12f;
             vertical.childControlWidth = true;
             vertical.childControlHeight = true;
             vertical.childForceExpandWidth = true;
             vertical.childForceExpandHeight = false;
+
             var service = new CareerSaveService();
             var careers = service.ListCareers();
-            AddLabel(card, "SAVED CAREERS  •  " + careers.Count, 24, Gold, FontStyle.Bold, 42f);
+            AddLabel(card, "SAVED FRANCHISES  •  " + careers.Count, 24, Gold, FontStyle.Bold, 42f);
             if (careers.Count == 0)
             {
                 AddLabel(card, "No saved careers yet. Create your first franchise above.", 17, Muted, FontStyle.Normal, 54f);
                 return;
             }
+
             foreach (CareerSave save in careers)
             {
-                if (save == null || save.franchise == null || save.franchise.branding == null) continue;
+                if (save == null || string.IsNullOrWhiteSpace(save.careerId) ||
+                    save.franchise == null || save.franchise.branding == null) continue;
+
                 string careerId = save.careerId;
                 string label = save.franchise.branding.franchiseName + "  (" +
                     save.franchise.branding.shortName + ")\n" + save.careerName +
                     "  •  " + save.franchise.branding.city;
-                var open = Button(card, label, false);
-                open.GetComponent<LayoutElement>().preferredHeight = 78f;
+                AddLabel(card, label, 19, Ivory, FontStyle.Bold, 58f);
+
+                CareerSave latest = service.LoadCareer(careerId);
+                Text summary = AddLabel(card, FranchiseHubSquadSummaryPolicy.GetSummary(latest),
+                    15, Muted, FontStyle.Normal, 36f);
+
+                var open = Button(card, "OPEN TEAM SELECTION", false);
                 open.onClick.AddListener(() => FrontEndSceneController.SelectCareerAndOpenTeams(careerId));
+
+                var registration = Rect("Register Player Form " + careerId, card);
+                Image(registration.gameObject, "Registration Panel", new Color(0.055f, 0.075f, 0.11f, 1f));
+                var registrationLayout = registration.gameObject.AddComponent<VerticalLayoutGroup>();
+                registrationLayout.padding = new RectOffset(16, 16, 14, 16);
+                registrationLayout.spacing = 8f;
+                registrationLayout.childControlWidth = true;
+                registrationLayout.childControlHeight = true;
+                registrationLayout.childForceExpandWidth = true;
+                registrationLayout.childForceExpandHeight = false;
+                registration.gameObject.SetActive(false);
+
+                var name = AddInput(registration, "Player full name", "");
+                var countryCode = AddInput(registration, "Country code (3 letters)", "");
+                var countryName = AddInput(registration, "Country name", "");
+                var age = AddInput(registration, "Age (16-50)", "");
+                var salary = AddInput(registration, "Contract salary", "");
+                var seasons = AddInput(registration, "Contract seasons", "");
+
+                PlayerRole[] roles = (PlayerRole[])Enum.GetValues(typeof(PlayerRole));
+                int roleIndex = 0;
+                var roleButton = Button(registration, "PLAYER ROLE: " + roles[roleIndex], false);
+                roleButton.onClick.AddListener(() =>
+                {
+                    roleIndex = (roleIndex + 1) % roles.Length;
+                    roleButton.GetComponentInChildren<Text>().text = "PLAYER ROLE: " + roles[roleIndex];
+                });
+
+                var feedback = AddLabel(registration, "Enter verified player details. Player IDs are generated by the player service.",
+                    14, Muted, FontStyle.Normal, 42f);
+                var register = Button(registration, "REGISTER PLAYER TO THIS SQUAD", true);
+                register.onClick.AddListener(() =>
+                {
+                    int parsedAge;
+                    long parsedSalary;
+                    int parsedSeasons;
+                    if (!int.TryParse(age.text, out parsedAge) ||
+                        !long.TryParse(salary.text, out parsedSalary) ||
+                        !int.TryParse(seasons.text, out parsedSeasons))
+                    {
+                        feedback.text = "Age, salary and contract seasons must be valid whole numbers.";
+                        return;
+                    }
+
+                    try
+                    {
+                        var saves = new CareerSaveService();
+                        CareerSave current = saves.LoadCareer(careerId);
+                        if (!FranchiseHubSquadSummaryPolicy.CanRegisterPlayer(current))
+                        {
+                            feedback.text = "This squad is full or the saved career is unavailable.";
+                            return;
+                        }
+
+                        var result = new CareerSquadService(saves).CreateAndRegisterPlayer(
+                            careerId, name.text, countryCode.text, countryName.text,
+                            parsedAge, roles[roleIndex], parsedSalary, parsedSeasons);
+                        if (!result.Success)
+                        {
+                            feedback.text = string.Join("  ", result.Errors);
+                            return;
+                        }
+
+                        CareerSave updated = saves.LoadCareer(careerId);
+                        summary.text = FranchiseHubSquadSummaryPolicy.GetSummary(updated);
+                        feedback.text = "PLAYER REGISTERED AND SAVED LOCALLY. Player ID generated by CareerSquadService.";
+                        name.text = "";
+                    }
+                    catch (Exception ex)
+                    {
+                        feedback.text = ex.Message;
+                    }
+                });
+
+                var toggle = Button(card, "ADD PLAYER TO SQUAD", false);
+                toggle.onClick.AddListener(() => registration.gameObject.SetActive(!registration.gameObject.activeSelf));
             }
         }
 
