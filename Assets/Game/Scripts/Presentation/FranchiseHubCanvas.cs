@@ -182,6 +182,17 @@ namespace IPLLegends.Presentation
             {
                 try
                 {
+                    if (string.IsNullOrWhiteSpace(career.text) ||
+                        string.IsNullOrWhiteSpace(franchise.text) ||
+                        string.IsNullOrWhiteSpace(shortName.text) ||
+                        string.IsNullOrWhiteSpace(city.text) ||
+                        string.IsNullOrWhiteSpace(groundId.text) ||
+                        string.IsNullOrWhiteSpace(groundName.text))
+                    {
+                        status.text = "Complete every franchise and home-ground field before saving.";
+                        return;
+                    }
+
                     var branding = new FranchiseBranding
                     {
                         franchiseName = franchise.text.Trim(),
