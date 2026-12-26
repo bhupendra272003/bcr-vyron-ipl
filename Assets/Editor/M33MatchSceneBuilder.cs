@@ -4,6 +4,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using IPLLegends.Presentation;
 using IPLLegends.Rules;
 
@@ -16,10 +18,10 @@ namespace IPLLegends.EditorTools
     public static class M33MatchSceneBuilder
     {
         private const string SceneFolder = "Assets/Scenes";
-        private const string ScenePath = SceneFolder + "/M33_MatchScene.unity";
+        private const string ScenePath = SceneFolder + "/IPLLegends_Match_Blockout.unity";
         private const int DefaultLayer = 0;
 
-        [MenuItem("IPLLegends/M33/Build Match Scene Graybox")]
+        [MenuItem("IPLLegends/M46/Rebuild Registered Match Blockout Scene")]
         public static void BuildMatchScene()
         {
             if (File.Exists(ScenePath) &&
@@ -243,16 +245,27 @@ namespace IPLLegends.EditorTools
                 SetPrivateString(fielderRelays[i], "fielderId", "fielder_" + (i + 1).ToString("00"));
             }
 
+            Object[] fieldingControllerObjects = new Object[fieldingControllers.Length];
+            for (int i = 0; i < fieldingControllers.Length; i++)
+                fieldingControllerObjects[i] = fieldingControllers[i];
+
             GameObject matchObject = new GameObject("MatchFlowCoordinator");
             matchObject.transform.SetParent(systems.transform, false);
+            FieldingPositioningCoordinator positioning = matchObject.AddComponent<FieldingPositioningCoordinator>();
+            SetObject(positioning, "ballBody", ballBody);
+            SetArray(positioning, "fielders", fieldingControllerObjects);
             MatchFlowCoordinator matchFlow = matchObject.AddComponent<MatchFlowCoordinator>();
+            systems.gameObject.AddComponent<MatchBootstrapSceneBridge>();
+            MatchRosterIdentityBinder rosterBinder = matchObject.AddComponent<MatchRosterIdentityBinder>();
+            SetObject(rosterBinder, "strikerEndIdentity", striker.GetComponent<BatterGroundingIdentity>());
+            SetObject(rosterBinder, "nonStrikerEndIdentity", nonStriker.GetComponent<BatterGroundingIdentity>());
+            SetObject(rosterBinder, "strikerEndRelay", strikerRelay);
+            SetObject(rosterBinder, "nonStrikerEndRelay", nonStrikerRelay);
             SetObject(matchFlow, "bowlingLauncher", launcher);
             SetObject(matchFlow, "battingContact", battingContact);
             SetObject(matchFlow, "inputRouter", inputRouter);
             SetObject(matchFlow, "ballTarget", ball.transform);
-            Object[] fieldingControllerObjects = new Object[fieldingControllers.Length];
-            for (int i = 0; i < fieldingControllers.Length; i++)
-                fieldingControllerObjects[i] = fieldingControllers[i];
+            SetObject(matchFlow, "fieldingPositioning", positioning);
             SetArray(matchFlow, "fielders", fieldingControllerObjects);
 
             M33FieldingRestrictionReleaseObserver fieldingReleaseObserver =
@@ -297,6 +310,8 @@ namespace IPLLegends.EditorTools
                 allAnimationRelays[i + 2] = fielderRelays[i];
             SetArray(unified, "animationRelays", allAnimationRelays);
 
+            BuildLifecycleUi(systems.transform, matchFlow);
+
             root.SetActive(true);
             inputRouter.SetBattingTurn(false);
             PositionDefaultCamera();
@@ -306,6 +321,251 @@ namespace IPLLegends.EditorTools
             Selection.activeGameObject = root;
             Debug.Log("M33 graybox Match scene created at " + ScenePath +
                 ". This is a wiring scaffold; boundary coverage, player rigs, UI, animations and physical tuning remain unfinished.");
+        }
+
+
+        /// <summary>
+        /// Creates the inspector-wired two-innings lifecycle UI. Real match rosters are
+        /// supplied later by the match/team selection flow through presenter.Configure.
+        /// </summary>
+        private static void BuildLifecycleUi(Transform parent, MatchFlowCoordinator matchFlow)
+        {
+            GameObject eventSystemObject = new GameObject("EventSystem");
+            eventSystemObject.transform.SetParent(parent, false);
+            eventSystemObject.AddComponent<EventSystem>();
+            eventSystemObject.AddComponent<StandaloneInputModule>();
+
+            GameObject canvasObject = new GameObject("MatchLifecycleCanvas",
+                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasObject.transform.SetParent(parent, false);
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            GameObject inningsPanelObject = CreateUiPanel("InningsBreakPanel", canvasObject.transform,
+                new Vector2(760f, 620f));
+            CanvasGroup inningsGroup = inningsPanelObject.AddComponent<CanvasGroup>();
+            Text inningsTitle = CreateUiText("Title", inningsPanelObject.transform, "INNINGS BREAK",
+                34, new Vector2(0f, 250f), new Vector2(680f, 64f), TextAnchor.MiddleCenter);
+            Text firstScore = CreateUiText("FirstInningsScore", inningsPanelObject.transform,
+                "FIRST INNINGS", 25, new Vector2(0f, 175f), new Vector2(680f, 54f), TextAnchor.MiddleCenter);
+            Text target = CreateUiText("ChaseTarget", inningsPanelObject.transform,
+                "CHASE TARGET", 30, new Vector2(0f, 115f), new Vector2(680f, 54f), TextAnchor.MiddleCenter);
+            Dropdown striker = CreateUiDropdown("OpeningStriker", inningsPanelObject.transform,
+                new Vector2(0f, 35f), "Select opening striker");
+            Dropdown nonStriker = CreateUiDropdown("OpeningNonStriker", inningsPanelObject.transform,
+                new Vector2(0f, -45f), "Select non-striker");
+            Dropdown bowler = CreateUiDropdown("OpeningBowler", inningsPanelObject.transform,
+                new Vector2(0f, -125f), "Select opening bowler");
+            Text selectionStatus = CreateUiText("SelectionStatus", inningsPanelObject.transform,
+                "Waiting for match roster data.", 18, new Vector2(0f, -195f),
+                new Vector2(680f, 48f), TextAnchor.MiddleCenter);
+            Button startButton = CreateUiButton("StartSecondInningsButton", inningsPanelObject.transform,
+                "START SECOND INNINGS", new Vector2(0f, -255f), new Vector2(340f, 58f));
+
+            GameObject resultPanelObject = CreateUiPanel("MatchResultPanel", canvasObject.transform,
+                new Vector2(760f, 560f));
+            CanvasGroup resultGroup = resultPanelObject.AddComponent<CanvasGroup>();
+            Text resultTitle = CreateUiText("ResultTitle", resultPanelObject.transform, "MATCH RESULT",
+                36, new Vector2(0f, 220f), new Vector2(680f, 64f), TextAnchor.MiddleCenter);
+            Text resultSummary = CreateUiText("ResultSummary", resultPanelObject.transform, "MATCH COMPLETE",
+                27, new Vector2(0f, 145f), new Vector2(680f, 64f), TextAnchor.MiddleCenter);
+            Text firstResult = CreateUiText("FirstInningsResult", resultPanelObject.transform, "",
+                23, new Vector2(0f, 65f), new Vector2(680f, 58f), TextAnchor.MiddleCenter);
+            Text secondResult = CreateUiText("SecondInningsResult", resultPanelObject.transform, "",
+                23, new Vector2(0f, 0f), new Vector2(680f, 58f), TextAnchor.MiddleCenter);
+            Text resultDetail = CreateUiText("ResultDetail", resultPanelObject.transform, "",
+                22, new Vector2(0f, -95f), new Vector2(680f, 100f), TextAnchor.MiddleCenter);
+
+            MatchLifecycleScreenPresenter presenter = canvasObject.AddComponent<MatchLifecycleScreenPresenter>();
+            SetObject(presenter, "matchCoordinator", matchFlow);
+            SetObject(presenter, "inningsBreakPanel", inningsGroup);
+            SetObject(presenter, "matchResultPanel", resultGroup);
+            SetObject(presenter, "inningsBreakTitle", inningsTitle);
+            SetObject(presenter, "firstInningsScoreText", firstScore);
+            SetObject(presenter, "targetText", target);
+            SetObject(presenter, "strikerDropdown", striker);
+            SetObject(presenter, "nonStrikerDropdown", nonStriker);
+            SetObject(presenter, "openingBowlerDropdown", bowler);
+            SetObject(presenter, "startSecondInningsButton", startButton);
+            SetObject(presenter, "selectionStatusText", selectionStatus);
+            SetObject(presenter, "resultSummaryText", resultSummary);
+            SetObject(presenter, "firstInningsResultText", firstResult);
+            SetObject(presenter, "secondInningsResultText", secondResult);
+            SetObject(presenter, "resultDetailText", resultDetail);
+
+            // Result panel title is static scene chrome; keep the reference in the hierarchy.
+            resultTitle.raycastTarget = false;
+            SetPanelVisibility(inningsGroup, false);
+            SetPanelVisibility(resultGroup, false);
+        }
+
+        private static GameObject CreateUiPanel(string name, Transform parent, Vector2 size)
+        {
+            GameObject panel = new GameObject(name, typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(parent, false);
+            RectTransform rect = panel.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = Vector2.zero;
+            Image image = panel.GetComponent<Image>();
+            image.color = new Color(0.035f, 0.055f, 0.10f, 0.96f);
+            return panel;
+        }
+
+        private static Text CreateUiText(string name, Transform parent, string value, int fontSize,
+            Vector2 position, Vector2 size, TextAnchor alignment)
+        {
+            GameObject textObject = new GameObject(name, typeof(RectTransform), typeof(Text));
+            textObject.transform.SetParent(parent, false);
+            RectTransform rect = textObject.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position;
+            Text text = textObject.GetComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.fontSize = fontSize;
+            text.color = Color.white;
+            text.alignment = alignment;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.text = value;
+            return text;
+        }
+
+        private static Dropdown CreateUiDropdown(string name, Transform parent, Vector2 position, string placeholder)
+        {
+            GameObject dropdownObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Dropdown));
+            dropdownObject.transform.SetParent(parent, false);
+            RectTransform rect = dropdownObject.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(560f, 54f);
+            rect.anchoredPosition = position;
+            dropdownObject.GetComponent<Image>().color = new Color(0.12f, 0.17f, 0.25f, 1f);
+
+            Text caption = CreateUiText("Caption", dropdownObject.transform, placeholder, 20,
+                Vector2.zero, new Vector2(520f, 48f), TextAnchor.MiddleLeft);
+            RectTransform captionRect = caption.rectTransform;
+            captionRect.anchorMin = Vector2.zero;
+            captionRect.anchorMax = Vector2.one;
+            captionRect.offsetMin = new Vector2(18f, 0f);
+            captionRect.offsetMax = new Vector2(-38f, 0f);
+
+            GameObject arrow = new GameObject("Arrow", typeof(RectTransform), typeof(Text));
+            arrow.transform.SetParent(dropdownObject.transform, false);
+            RectTransform arrowRect = arrow.GetComponent<RectTransform>();
+            arrowRect.anchorMin = arrowRect.anchorMax = new Vector2(1f, 0.5f);
+            arrowRect.sizeDelta = new Vector2(40f, 48f);
+            arrowRect.anchoredPosition = new Vector2(-22f, 0f);
+            Text arrowText = arrow.GetComponent<Text>();
+            arrowText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            arrowText.fontSize = 22;
+            arrowText.color = Color.white;
+            arrowText.alignment = TextAnchor.MiddleCenter;
+            arrowText.text = "▼";
+
+            GameObject template = new GameObject("Template", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
+            template.transform.SetParent(dropdownObject.transform, false);
+            RectTransform templateRect = template.GetComponent<RectTransform>();
+            templateRect.anchorMin = new Vector2(0f, 0f);
+            templateRect.anchorMax = new Vector2(1f, 0f);
+            templateRect.pivot = new Vector2(0.5f, 1f);
+            templateRect.sizeDelta = new Vector2(0f, 180f);
+            templateRect.anchoredPosition = new Vector2(0f, -4f);
+            template.GetComponent<Image>().color = new Color(0.08f, 0.11f, 0.17f, 1f);
+
+            GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewport.transform.SetParent(template.transform, false);
+            RectTransform viewportRect = viewport.GetComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = Vector2.zero;
+            viewportRect.offsetMax = Vector2.zero;
+            viewport.GetComponent<Image>().color = Color.white;
+            viewport.GetComponent<Mask>().showMaskGraphic = false;
+
+            GameObject content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            content.transform.SetParent(viewport.transform, false);
+            RectTransform contentRect = content.GetComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.sizeDelta = new Vector2(0f, 0f);
+            VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
+            layout.childControlHeight = true;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = true;
+            ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            GameObject item = new GameObject("Item", typeof(RectTransform), typeof(Toggle), typeof(Image), typeof(LayoutElement));
+            item.transform.SetParent(content.transform, false);
+            RectTransform itemRect = item.GetComponent<RectTransform>();
+            itemRect.sizeDelta = new Vector2(0f, 44f);
+            Image itemBackground = item.GetComponent<Image>();
+            itemBackground.color = new Color(0.12f, 0.17f, 0.25f, 1f);
+            Toggle toggle = item.GetComponent<Toggle>();
+            toggle.targetGraphic = itemBackground;
+
+            GameObject itemLabelObject = new GameObject("Item Label", typeof(RectTransform), typeof(Text));
+            itemLabelObject.transform.SetParent(item.transform, false);
+            RectTransform itemLabelRect = itemLabelObject.GetComponent<RectTransform>();
+            itemLabelRect.anchorMin = Vector2.zero;
+            itemLabelRect.anchorMax = Vector2.one;
+            itemLabelRect.offsetMin = new Vector2(16f, 0f);
+            itemLabelRect.offsetMax = new Vector2(-12f, 0f);
+            Text itemLabel = itemLabelObject.GetComponent<Text>();
+            itemLabel.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            itemLabel.fontSize = 18;
+            itemLabel.color = Color.white;
+            itemLabel.alignment = TextAnchor.MiddleLeft;
+
+            toggle.graphic = null;
+            ScrollRect scroll = template.GetComponent<ScrollRect>();
+            scroll.content = contentRect;
+            scroll.viewport = viewportRect;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+
+            Dropdown dropdown = dropdownObject.GetComponent<Dropdown>();
+            dropdown.targetGraphic = dropdownObject.GetComponent<Image>();
+            dropdown.captionText = caption;
+            dropdown.itemText = itemLabel;
+            dropdown.template = templateRect;
+            dropdown.options.Clear();
+            dropdown.options.Add(new Dropdown.OptionData(placeholder));
+            template.SetActive(false);
+            return dropdown;
+        }
+
+        private static Button CreateUiButton(string name, Transform parent, string label,
+            Vector2 position, Vector2 size)
+        {
+            GameObject buttonObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            buttonObject.transform.SetParent(parent, false);
+            RectTransform rect = buttonObject.GetComponent<RectTransform>();
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position;
+            Image image = buttonObject.GetComponent<Image>();
+            image.color = new Color(0.78f, 0.52f, 0.12f, 1f);
+            Button button = buttonObject.GetComponent<Button>();
+            button.targetGraphic = image;
+            Text text = CreateUiText("Label", buttonObject.transform, label, 19,
+                Vector2.zero, size, TextAnchor.MiddleCenter);
+            text.color = Color.white;
+            return button;
+        }
+
+        private static void SetPanelVisibility(CanvasGroup group, bool visible)
+        {
+            group.alpha = visible ? 1f : 0f;
+            group.interactable = visible;
+            group.blocksRaycasts = visible;
         }
 
         private static GameObject CreateBatter(string label, string id, Transform parent, Vector3 position, int groundLayer)

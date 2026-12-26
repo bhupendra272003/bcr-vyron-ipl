@@ -14,6 +14,14 @@ namespace IPLLegends.Rules
     {
         public MatchFlowState State { get; private set; } = MatchFlowState.ReadyForDelivery;
 
+        /// <summary>Reopens delivery flow only after the completed first innings is closed.</summary>
+        public bool BeginNextInnings()
+        {
+            if (State != MatchFlowState.InningsComplete) return false;
+            State = MatchFlowState.ReadyForDelivery;
+            return true;
+        }
+
         public bool TryStartDelivery()
         {
             if (State != MatchFlowState.ReadyForDelivery) return false;

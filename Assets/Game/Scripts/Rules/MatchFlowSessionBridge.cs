@@ -31,6 +31,41 @@ namespace IPLLegends.Rules
 
         public bool MarkBallSettled() => flow.MarkBallSettled();
 
+        /// <summary>
+        /// Closes the currently completed innings in the authoritative session.
+        /// A completed first innings moves the session to InningsBreak; the second
+        /// innings moves it to Completed.
+        /// </summary>
+        public bool CloseCompletedInnings(string strikerId, string nonStrikerId)
+        {
+            if (flow.State != MatchFlowState.InningsComplete ||
+                (session.Phase != MatchSessionPhase.FirstInningsAwaitingClose &&
+                 session.Phase != MatchSessionPhase.SecondInningsAwaitingClose))
+                return false;
+
+            session.CloseInnings(strikerId, nonStrikerId);
+            activeBatters = null;
+            pendingDismissedBatterId = null;
+            pendingOverEndSwap = false;
+            return true;
+        }
+
+        /// <summary>Starts the chase after the first innings has been closed.</summary>
+        public bool StartSecondInnings()
+        {
+            if (flow.State != MatchFlowState.InningsComplete ||
+                session.Phase != MatchSessionPhase.InningsBreak)
+                return false;
+
+            session.StartSecondInnings();
+            if (!flow.BeginNextInnings())
+                throw new InvalidOperationException("Delivery flow could not reopen for the second innings.");
+            activeBatters = null;
+            pendingDismissedBatterId = null;
+            pendingOverEndSwap = false;
+            return true;
+        }
+
         public FieldingDeliveryResult RegisterSettledDelivery(string deliveryId,
             DeliveryAdjudicationInput input, CatchEvidence catchEvidence,
             BatterRunningState batters, WicketBreakEvidence wicketBreak,

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using IPLLegends.Players;
 
 namespace IPLLegends.Presentation
 {
@@ -47,9 +48,17 @@ namespace IPLLegends.Presentation
         [SerializeField, Min(0f)] private float groundLaunchAngle = 7f;
         [SerializeField] private bool requireShotInput = true;
 
+        public void ConfigurePlayerAttributes(PlayerAttributes attributes)
+        {
+            playerPowerMultiplier = PlayerGameplayTuning.BattingPowerMultiplier(attributes);
+            playerTimingToleranceMultiplier = PlayerGameplayTuning.TimingToleranceMultiplier(attributes);
+        }
+
         public event Action<ShotContactResult> ShotContactResolved;
         public event Action<Collision> NonBallCollision;
 
+        private float playerPowerMultiplier = 1f;
+        private float playerTimingToleranceMultiplier = 1f;
         private BattingShotCommand pendingCommand;
         private bool contactConsumed;
 
@@ -95,8 +104,8 @@ namespace IPLLegends.Presentation
 
             float incomingSpeed = collision.relativeVelocity.magnitude;
             float elapsed = Time.unscaledTime - command.InputTime;
-            float quality = ShotTimingEvaluator.EvaluateQuality(elapsed, idealInputLeadSeconds, timingToleranceSeconds);
-            ShotTimingGrade grade = ShotTimingEvaluator.GetGrade(elapsed, idealInputLeadSeconds, timingToleranceSeconds);
+            float quality = ShotTimingEvaluator.EvaluateQuality(elapsed, idealInputLeadSeconds, timingToleranceSeconds * playerTimingToleranceMultiplier);
+            ShotTimingGrade grade = ShotTimingEvaluator.GetGrade(elapsed, idealInputLeadSeconds, timingToleranceSeconds * playerTimingToleranceMultiplier);
 
             Vector3 forward = shotDirectionReference != null ? shotDirectionReference.forward : transform.forward;
             Vector3 right = shotDirectionReference != null ? shotDirectionReference.right : transform.right;
@@ -113,7 +122,7 @@ namespace IPLLegends.Presentation
 
             float baseSpeed = Mathf.Clamp(incomingSpeed * power, minimumOutgoingSpeed, maximumOutgoingSpeed);
             float timingMultiplier = Mathf.Lerp(0.45f, 1.15f, quality);
-            float outgoingSpeed = Mathf.Clamp(baseSpeed * timingMultiplier, minimumOutgoingSpeed, maximumOutgoingSpeed);
+            float outgoingSpeed = Mathf.Clamp(baseSpeed * timingMultiplier * playerPowerMultiplier, minimumOutgoingSpeed, maximumOutgoingSpeed);
             Vector3 outgoing = Quaternion.AngleAxis(launchAngle, Vector3.Cross(direction, Vector3.up).normalized) * direction;
             outgoing = outgoing.normalized * outgoingSpeed;
 
