@@ -22,6 +22,7 @@ namespace IPLLegends.Presentation
         private const string MainMenuScene = "IPLLegends_MainMenu";
         private static bool subscribed;
         private static Font font;
+        private static GameObject panelTemplate;
         private static readonly Color Navy = new Color(0.035f, 0.055f, 0.09f, 1f);
         private static readonly Color Panel = new Color(0.075f, 0.095f, 0.14f, 1f);
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.30f, 1f);
@@ -155,7 +156,7 @@ namespace IPLLegends.Presentation
 
         private static void BuildCreateForm(Transform parent)
         {
-            var card = Rect("Create Franchise Card", parent);
+            var card = CreatePanel("Create Franchise Card", parent);
             Image(card.gameObject, "Card Background", Panel);
             var vertical = card.gameObject.AddComponent<VerticalLayoutGroup>();
             vertical.padding = new RectOffset(22, 22, 20, 22);
@@ -219,7 +220,7 @@ namespace IPLLegends.Presentation
 
         private static void BuildSavedCareers(Transform parent)
         {
-            var card = Rect("Saved Careers Card", parent);
+            var card = CreatePanel("Saved Careers Card", parent);
             Image(card.gameObject, "Card Background", Panel);
             var vertical = card.gameObject.AddComponent<VerticalLayoutGroup>();
             vertical.padding = new RectOffset(22, 22, 18, 20);
@@ -260,6 +261,33 @@ namespace IPLLegends.Presentation
                 registerPlayers.onClick.AddListener(() =>
                     FranchiseHubPlayerRegistrationCanvas.Show(careerId));
             }
+        }
+
+        /// <summary>
+        /// Instantiates the serialized reusable panel layout root. Runtime-specific
+        /// content, colors and layout groups are still supplied by this presenter.
+        /// </summary>
+        private static RectTransform CreatePanel(string name, Transform parent)
+        {
+            if (panelTemplate == null)
+                panelTemplate = Resources.Load<GameObject>("FranchiseHubPanelTemplate");
+            if (panelTemplate == null)
+                return Rect(name, parent); // Keep a safe fallback if an asset is omitted from a local checkout.
+
+            GameObject instance = UnityEngine.Object.Instantiate(panelTemplate, parent, false);
+            instance.name = name;
+            RectTransform rect = instance.GetComponent<RectTransform>();
+            if (rect == null)
+            {
+                UnityEngine.Object.Destroy(instance);
+                return Rect(name, parent);
+            }
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return rect;
         }
 
         private static InputField AddInput(Transform parent, string label, string initial)
