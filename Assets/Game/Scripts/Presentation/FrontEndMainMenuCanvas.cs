@@ -63,7 +63,7 @@ namespace IPLLegends.Presentation
             safe.gameObject.AddComponent<SafeAreaFitter>();
             Stretch(safe);
 
-            RectTransform content = Rect("Main Menu Content", safe);
+            RectTransform content = CreateMainMenuContent(safe);
             content.anchorMin = new Vector2(0.08f, 0.12f);
             content.anchorMax = new Vector2(0.92f, 0.88f);
             content.offsetMin = Vector2.zero;
@@ -146,6 +146,23 @@ namespace IPLLegends.Presentation
             label.alignment = TextAnchor.MiddleCenter;
             label.raycastTarget = false;
             rect.gameObject.AddComponent<LayoutElement>().preferredHeight = primary ? 78f : 70f;
+        }
+
+        private static RectTransform CreateMainMenuContent(Transform parent)
+        {
+            GameObject template = Resources.Load<GameObject>("MainMenuCanvasRoot");
+            if (template == null)
+                return Rect("Main Menu Content", parent);
+
+            GameObject instance = Object.Instantiate(template, parent, false);
+            instance.name = "Main Menu Content";
+            RectTransform rect = instance.GetComponent<RectTransform>();
+            if (rect == null)
+            {
+                Object.Destroy(instance);
+                return Rect("Main Menu Content", parent);
+            }
+            return rect;
         }
 
         private static RectTransform Rect(string name, Transform parent)
