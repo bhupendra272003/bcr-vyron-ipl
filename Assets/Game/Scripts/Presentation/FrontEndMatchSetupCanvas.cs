@@ -72,8 +72,9 @@ namespace IPLLegends.Presentation
             RectTransform safe = Rect("Safe Area", root.transform);
             safe.gameObject.AddComponent<SafeAreaFitter>();
             Stretch(safe);
+            RectTransform screenRoot = CreateScreenRoot("MatchSetupCanvasRoot", "Match Setup Content", safe);
 
-            RectTransform header = Rect("Match Setup Header", safe);
+            RectTransform header = Rect("Match Setup Header", screenRoot);
             header.anchorMin = new Vector2(0f, 1f);
             header.anchorMax = new Vector2(1f, 1f);
             header.pivot = new Vector2(0.5f, 1f);
@@ -85,7 +86,7 @@ namespace IPLLegends.Presentation
             title.rectTransform.offsetMin = Vector2.zero;
             title.rectTransform.offsetMax = Vector2.zero;
 
-            RectTransform scrollRect = Rect("Match Setup Scroll View", safe);
+            RectTransform scrollRect = Rect("Match Setup Scroll View", screenRoot);
             scrollRect.anchorMin = Vector2.zero;
             scrollRect.anchorMax = Vector2.one;
             scrollRect.offsetMin = new Vector2(20f, 24f);
@@ -233,6 +234,22 @@ namespace IPLLegends.Presentation
         }
 
         private static void SetStatus(string value) { if (status != null) status.text = value; }
+
+        private static RectTransform CreateScreenRoot(string resourceKey, string instanceName, Transform parent)
+        {
+            GameObject template = Resources.Load<GameObject>(resourceKey);
+            if (template == null) return Rect(instanceName, parent);
+            GameObject instance = Object.Instantiate(template, parent, false);
+            instance.name = instanceName;
+            RectTransform rect = instance.GetComponent<RectTransform>();
+            if (rect == null)
+            {
+                Object.Destroy(instance);
+                return Rect(instanceName, parent);
+            }
+            Stretch(rect);
+            return rect;
+        }
 
         private static RectTransform Rect(string name, Transform parent)
         {
