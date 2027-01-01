@@ -88,6 +88,11 @@ namespace IPLLegends.Rules
                              Phase == MatchSessionPhase.SecondInningsAwaitingClose ? firstInningsRuns + 1 : 0;
         public InningsSnapshot CurrentScore => scoring == null ? default : scoring.Snapshot;
         public PlayerPerformanceLedger Performance => performanceLedger;
+        public int GetBatterRuns(string playerId) => scoring == null ? 0 : scoring.GetBatterRuns(playerId);
+        public int GetBatterBalls(string playerId) => scoring == null ? 0 : scoring.GetBatterBalls(playerId);
+        public int GetBowlerLegalBalls(string playerId) => scoring == null ? 0 : scoring.GetBowlerLegalBalls(playerId);
+        public int GetBowlerConcededRuns(string playerId) => scoring == null ? 0 : scoring.GetBowlerConcededRuns(playerId);
+        public int GetBowlerWickets(string playerId) => scoring == null ? 0 : scoring.GetBowlerWickets(playerId);
         public MatchResult Result { get; private set; }
 
         /// <summary>Raised after authoritative score and season-performance updates are committed.</summary>
