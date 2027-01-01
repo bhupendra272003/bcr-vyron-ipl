@@ -39,11 +39,9 @@ namespace IPLLegends.Presentation
                 GameObject.Find("IPL LEGENDS Native Main Menu") != null) return;
 
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (Object.FindObjectOfType<EventSystem>() == null)
-                new GameObject("IPL LEGENDS UI Event System", typeof(EventSystem), typeof(StandaloneInputModule));
+            FrontEndCanvasHost.EnsureEventSystem();
 
-            GameObject root = new GameObject("IPL LEGENDS Native Main Menu",
-                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            GameObject root = FrontEndCanvasHost.Create("IPL LEGENDS Native Main Menu", 210);
             Canvas canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 210;

@@ -50,13 +50,8 @@ namespace IPLLegends.Presentation
             if (GameObject.Find("IPL LEGENDS Native Franchise Hub") != null) return;
 
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null)
-            {
-                new GameObject("IPL LEGENDS UI Event System",
-                    typeof(EventSystem), typeof(StandaloneInputModule));
-            }
-            var root = new GameObject("IPL LEGENDS Native Franchise Hub",
-                typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            FrontEndCanvasHost.EnsureEventSystem();
+            var root = FrontEndCanvasHost.Create("IPL LEGENDS Native Franchise Hub", 200);
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 200;

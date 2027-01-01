@@ -54,10 +54,9 @@ namespace IPLLegends.Presentation
             LoadCareerAndSelection();
 
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            if (Object.FindObjectOfType<EventSystem>() == null)
-                new GameObject("IPL LEGENDS UI Event System", typeof(EventSystem), typeof(StandaloneInputModule));
+            FrontEndCanvasHost.EnsureEventSystem();
 
-            GameObject root = new GameObject(RootName, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            GameObject root = FrontEndCanvasHost.Create(RootName, 220);
             Canvas canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 220;
