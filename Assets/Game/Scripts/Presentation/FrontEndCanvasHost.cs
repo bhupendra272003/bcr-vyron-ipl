@@ -11,7 +11,9 @@ namespace IPLLegends.Presentation
         public static GameObject Create(string instanceName, int sortingOrder, bool addMatchSetupBackHandler = false)
         {
             GameObject prefab = Resources.Load<GameObject>("FrontEndCanvasHost");
-            GameObject root = prefab != null ? Object.Instantiate(prefab) : new GameObject(instanceName, typeof(RectTransform));
+            FrontEndCanvasHost sceneHost = Object.FindObjectOfType<FrontEndCanvasHost>();
+            GameObject root = sceneHost != null ? sceneHost.gameObject :
+                (prefab != null ? Object.Instantiate(prefab) : new GameObject(instanceName, typeof(RectTransform)));
             root.name = instanceName;
             EnsureCanvasComponents(root);
             Canvas canvas = root.GetComponent<Canvas>();
@@ -30,6 +32,8 @@ namespace IPLLegends.Presentation
         public static void EnsureEventSystem()
         {
             if (Object.FindObjectOfType<EventSystem>() != null) return;
+            FrontEndEventSystemHost sceneHost = Object.FindObjectOfType<FrontEndEventSystemHost>();
+            if (sceneHost != null) { sceneHost.EnsureComponents(); return; }
             GameObject prefab = Resources.Load<GameObject>("FrontEndEventSystemHost");
             if (prefab != null) { Object.Instantiate(prefab).name = "IPL LEGENDS UI Event System"; return; }
             new GameObject("IPL LEGENDS UI Event System", typeof(EventSystem), typeof(StandaloneInputModule));
